@@ -341,16 +341,13 @@ const DetailFournisseur = () => {
         </div>
       </div>
 
-      {/* Filtres — fixe desktop, dans le scroll mobile */}
-      {!isMobile && (
-        <div style={{ flexShrink: 0 }}>
-          {filtresJSX}
-        </div>
-      )}
+      {/* Filtres — toujours fixes en haut (compacts, même sur mobile) : la liste défile dessous */}
+      <div style={{ flexShrink: 0 }}>
+        {filtresJSX}
+      </div>
 
       {/* Zone scrollable */}
       <div ref={zoneRef} style={{ flex: 1, overflowY: 'auto', overflowX: 'hidden', minHeight: 0 }}>
-        {isMobile && filtresJSX}
 
         {filtrees.length === 0 ? (
           <div className="text-center py-5 text-muted">

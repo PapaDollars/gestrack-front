@@ -16,6 +16,7 @@ import ModalClient from '@/pages/clients/modals/ModalClient';
 import ModalDetailClient from '@/pages/clients/modals/ModalDetailClient';
 import ModalConfirmation from '@/components/common/ModalConfirmation';
 import AutocompleteFiltre from '@/components/common/AutocompleteFiltre';
+import BarreRechercheCollante, { STYLE_CARTE_SOUS_BARRE } from '@/components/common/BarreRechercheCollante';
 import { ROUTES, lienWhatsApp } from '@/utils/url/frontend';
 
 const Clients = () => {
@@ -33,6 +34,7 @@ const Clients = () => {
   const [idEnSuppression, setIdEnSuppression] = useState(null);
   const [clientDetail, setClientDetail] = useState(null);
   const scrollRef = useRef(null);
+  const carteFiltresRef = useRef(null); // mobile : bouton « Filtres » qui y ramène
   const scrollRafRef = useRef(null);
 
   // Charger tous les clients
@@ -133,35 +135,42 @@ const Clients = () => {
   };
   const filtresActifs = recherche || filtreProfession || filtreTypeProduit;
 
+  const champRecherche = (
+    <div className="input-group">
+      <span className="input-group-text bg-body-secondary border-end-0">
+        <FontAwesomeIcon icon={faSearch} className="text-muted" />
+      </span>
+      <input type="text" className="form-control border-start-0"
+        placeholder="Rechercher par nom, téléphone, profession..."
+        value={recherche} onChange={(e) => setRecherche(e.target.value)} />
+      {recherche && (
+        <button type="button" className="btn btn-light border" onClick={() => setRecherche('')}>
+          <FontAwesomeIcon icon={faTimes} style={{ fontSize: 'var(--txt-sm)' }} />
+        </button>
+      )}
+    </div>
+  );
+  // Filtres actifs hors recherche : chiffre du bouton « Filtres » (mobile)
+  const nbFiltresActifs = (filtreProfession ? 1 : 0) + (filtreTypeProduit ? 1 : 0);
+
   const filtresJSX = (
-    <div className="card border-0 shadow-sm" style={{ borderRadius: 14 }}>
-      <div className="card-body p-3">
+    <div className="card border-0 shadow-sm" style={isMobile ? STYLE_CARTE_SOUS_BARRE : { borderRadius: 14 }}>
+      {/* Mobile : suite de la barre de recherche collée (même carte, sans coupure) */}
+      <div className={`card-body ${isMobile ? 'px-3 pb-3 pt-1' : 'p-3'}`}>
         <div className="row g-2 align-items-center">
-          <div className="col-12 col-md-4">
-            <div className="input-group">
-              <span className="input-group-text bg-body-secondary border-end-0">
-                <FontAwesomeIcon icon={faSearch} className="text-muted" />
-              </span>
-              <input type="text" className="form-control border-start-0"
-                placeholder="Rechercher par nom, téléphone, profession..."
-                value={recherche} onChange={(e) => setRecherche(e.target.value)} />
-              {recherche && (
-                <button type="button" className="btn btn-light border" onClick={() => setRecherche('')}>
-                  <FontAwesomeIcon icon={faTimes} style={{ fontSize: 'var(--txt-sm)' }} />
-                </button>
-              )}
-            </div>
-          </div>
-          <div className="col-12 col-md-4">
+          {/* Recherche (mobile : sortie de la carte, collée en haut — voir BarreRechercheCollante) */}
+          {!isMobile && <div className="col-12 col-md-4">{champRecherche}</div>}
+          <div className="col-6 col-md-4">
             <AutocompleteFiltre options={professions} value={filtreProfession}
               onChange={setFiltreProfession} placeholder="Toutes les professions" />
           </div>
-          <div className="col-12 col-md-3">
+          <div className="col-6 col-md-3">
             <AutocompleteFiltre options={typesProduits} value={filtreTypeProduit}
               onChange={setFiltreTypeProduit} placeholder="Tous les produits" />
           </div>
+          {filtresActifs && (
           <div className="col-12 col-md-auto">
-            {filtresActifs && (
+            {(
               <button className="btn btn-sm d-flex align-items-center gap-1 w-100"
                 style={{ background: 'rgba(239,68,68,0.12)', color: '#ef4444' }}
                 onClick={reinitialiserFiltres}>
@@ -169,6 +178,7 @@ const Clients = () => {
               </button>
             )}
           </div>
+          )}
         </div>
       </div>
     </div>
@@ -204,12 +214,15 @@ const Clients = () => {
       )}
 
       {/* ── Zone scrollable ── */}
-      <div ref={scrollRef} onScroll={memoriserScroll} style={{ flex:1, overflowY:'auto', overflowX:'hidden', minHeight:0, paddingTop:'0.5rem' }}>
-      {isMobile && (
-        <div style={{ marginBottom: '0.75rem' }}>
+      <div ref={scrollRef} onScroll={memoriserScroll} style={{ flex:1, overflowY:'auto', overflowX:'hidden', minHeight:0, paddingTop: isMobile ? 0 : '0.5rem' }}>
+      {isMobile && (<>
+        <BarreRechercheCollante nbFiltresActifs={nbFiltresActifs} zoneRef={scrollRef} cibleRef={carteFiltresRef}>
+          {champRecherche}
+        </BarreRechercheCollante>
+        <div ref={carteFiltresRef} style={{ marginBottom: '0.75rem' }}>
           {filtresJSX}
         </div>
-      )}
+      </>)}
       {/* Grille de clients */}
       {chargement ? (
         <div className="text-center py-5">

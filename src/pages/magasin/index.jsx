@@ -23,6 +23,7 @@ import ModalProduitExistant from '@/pages/boutique/modals/ModalProduitExistant';
 import ModalDetailProduit from '@/pages/boutique/modals/ModalDetailProduit';
 import ModalConfirmation from '@/components/common/ModalConfirmation';
 import AutocompleteFiltre from '@/components/common/AutocompleteFiltre';
+import BarreRechercheCollante, { STYLE_CARTE_SOUS_BARRE } from '@/components/common/BarreRechercheCollante';
 import defaultProduit from '@/assets/img/defaultProduit.png';
 import ModalTransfertGroupe from '@/pages/magasin/modals/ModalTransfertGroupe';
 import ModalTransfertDepot from '@/pages/magasin/modals/ModalTransfertDepot';
@@ -146,6 +147,7 @@ const Magasin = () => {
 
   // Zone qui défile et position gardée pendant un rechargement de la liste
   const zoneRef = useRef(null);
+  const carteFiltresRef = useRef(null); // mobile : bouton « Filtres » qui y ramène
   const positionAvantRechargement = useRef(null);
 
   const chargerProduits = async () => {
@@ -273,26 +275,31 @@ const Magasin = () => {
   };
   const ordonnes = ordonnerListe(filtres);
 
+  const champRecherche = (
+    <div className="input-group">
+      <span className="input-group-text bg-body-secondary border-end-0">
+        <FontAwesomeIcon icon={faSearch} className="text-muted" />
+      </span>
+      <input type="text" className="form-control border-start-0"
+        placeholder="Rechercher un produit..."
+        value={recherche} onChange={(e) => setRecherche(e.target.value)} />
+      {recherche && (
+        <button type="button" className="btn btn-light border" onClick={() => setRecherche('')}>
+          <FontAwesomeIcon icon={faTimes} style={{ fontSize: 'var(--txt-sm)' }} />
+        </button>
+      )}
+    </div>
+  );
+  // Filtres actifs hors recherche : chiffre du bouton « Filtres » (mobile)
+  const nbFiltresActifs = (filtreCategorie ? 1 : 0) + (filtreStock ? 1 : 0) + (recherchePrix ? 1 : 0);
+
   const filtresJSX = (
-    <div className="card border-0 shadow-sm mb-3" style={{ borderRadius: 14 }}>
-      <div className="card-body p-3">
+    <div className={`card border-0 shadow-sm ${isMobile ? 'mb-3' : 'mb-0'}`} style={isMobile ? STYLE_CARTE_SOUS_BARRE : { borderRadius: 14 }}>
+      {/* Mobile : suite de la barre de recherche collée (même carte, sans coupure) */}
+        <div className={`card-body ${isMobile ? 'px-3 pb-3 pt-1' : 'p-3'}`}>
         <div className="row g-2 align-items-center">
-          {/* Recherche */}
-          <div className="col-12 col-md-3">
-            <div className="input-group">
-              <span className="input-group-text bg-body-secondary border-end-0">
-                <FontAwesomeIcon icon={faSearch} className="text-muted" />
-              </span>
-              <input type="text" className="form-control border-start-0"
-                placeholder="Rechercher un produit..."
-                value={recherche} onChange={(e) => setRecherche(e.target.value)} />
-              {recherche && (
-                <button type="button" className="btn btn-light border" onClick={() => setRecherche('')}>
-                  <FontAwesomeIcon icon={faTimes} style={{ fontSize: 'var(--txt-sm)' }} />
-                </button>
-              )}
-            </div>
-          </div>
+          {/* Recherche (mobile : sortie de la carte, collée en haut — voir BarreRechercheCollante) */}
+          {!isMobile && <div className="col-12 col-md-3">{champRecherche}</div>}
 
           {/* Catégorie */}
           <div className="col-6 col-md-2">
@@ -355,8 +362,8 @@ const Magasin = () => {
 
       {/* ── Titre — toujours fixe ── */}
       <div style={{ flexShrink: 0 }}>
-      <div className="d-flex align-items-center justify-content-between mb-3 flex-wrap gap-3">
-        <div className="me-auto">
+      <div className="d-flex align-items-center justify-content-between mb-2 mb-md-3 flex-wrap gap-3">
+        <div className="me-auto" style={{ flex: '1 1 0', minWidth: 0 }}>
           <h4 className="fw-bold mb-1" style={{ color: 'var(--bs-body-color)' }}>Magasin</h4>
           <p className="text-muted small mb-0">
             {optionsDepots.length > 0 && <>{vueTous ? 'Tous les dépôts' : nomDepotCourant} · </>}
@@ -366,21 +373,22 @@ const Magasin = () => {
           </p>
         </div>
         {/* Mobile : titre + bouton principal sur la même ligne, les autres boutons en dessous */}
-        <div className="col-12 col-md-auto order-2 order-md-1 d-flex gap-2 flex-wrap justify-content-end">
-          <button className="btn d-flex align-items-center gap-2"
+        {/* Mobile : les trois boutons sur une ligne, même largeur (libellés courts) */}
+        <div className="col-12 col-md-auto order-2 order-md-1 d-flex gap-2 justify-content-md-end">
+          <button className="btn d-flex align-items-center justify-content-center gap-2 flex-fill flex-md-grow-0 text-nowrap px-2 px-md-3"
             style={{ borderRadius: 10, background: 'var(--bs-secondary-bg)', color: 'var(--bs-body-color)' }}
             onClick={() => setModalTransfert(true)}>
             <FontAwesomeIcon icon={faExchangeAlt} /> Transférer
           </button>
-          <button className="btn d-flex align-items-center gap-2"
-            style={{ borderRadius: 10, background: '#dbeafe', color: '#1d4ed8' }}
-            onClick={() => setModalExistant(true)}>
-            <FontAwesomeIcon icon={faClipboardList} /> Importer produit
-          </button>
-          <button className="btn d-flex align-items-center gap-2"
+          <button className="btn d-flex align-items-center justify-content-center gap-2 flex-fill flex-md-grow-0 text-nowrap px-2 px-md-3"
             style={{ borderRadius: 10, background: '#e0e7ff', color: '#3730a3' }}
             onClick={ouvrirInventaire}>
-            <FontAwesomeIcon icon={faClipboardCheck} /> {inventaire ? 'Inventaire en cours' : 'Inventaire'}
+            <FontAwesomeIcon icon={faClipboardCheck} /> {inventaire && !isMobile ? 'Inventaire en cours' : 'Inventaire'}
+          </button>
+          <button className="btn d-flex align-items-center justify-content-center gap-2 flex-fill flex-md-grow-0 text-nowrap px-2 px-md-3"
+            style={{ borderRadius: 10, background: '#dbeafe', color: '#1d4ed8' }}
+            onClick={() => setModalExistant(true)}>
+            <FontAwesomeIcon icon={faClipboardList} /> {isMobile ? 'Importer' : 'Importer produit'}
           </button>
         </div>
         <button className="btn text-white d-flex align-items-center gap-2 order-1 order-md-2 flex-shrink-0" style={{ background: '#00d4aa', borderRadius: 10 }}
@@ -402,8 +410,10 @@ const Magasin = () => {
       {inventaire && !vueTous && <BandeauInventaire session={inventaire} produits={produitsDepot} lieu='magasin' depot={depotCourant} />}
 
       {/* ── Filtres — fixe desktop, dans le scroll mobile ── */}
+      {/* Grand écran : la liste commence juste sous la carte des filtres (pas de marge entre les deux),
+          pour que les produits disparaissent net sous la carte en défilant ; l'espace est dans la zone */}
       {!isMobile && (
-        <div style={{ flexShrink: 0, marginBottom: '0.75rem' }}>
+        <div style={{ flexShrink: 0 }}>
           {filtresJSX}
         </div>
       )}
@@ -411,12 +421,15 @@ const Magasin = () => {
       {/* ── Zone scrollable : grille + pagination ── */}
       {/* overflowAnchor 'none' : après une action, la vue reste où elle était. Sans ça, Chrome
           « suit » la carte du produit modifié — jusqu'en bas s'il passe en rupture (rangé en fin de liste). */}
-      <div ref={zoneRef} style={{ flex:1, overflowY:'auto', overflowX:'hidden', minHeight:0, paddingTop:'0.5rem', overflowAnchor:'none' }}>
-      {isMobile && (
-        <div style={{ marginBottom: '0.75rem' }}>
+      <div ref={zoneRef} style={{ flex:1, overflowY:'auto', overflowX:'hidden', minHeight:0, paddingTop: isMobile ? 0 : '0.75rem', overflowAnchor:'none' }}>
+      {isMobile && (<>
+        <BarreRechercheCollante nbFiltresActifs={nbFiltresActifs} zoneRef={zoneRef} cibleRef={carteFiltresRef}>
+          {champRecherche}
+        </BarreRechercheCollante>
+        <div ref={carteFiltresRef} style={{ marginBottom: '0.75rem' }}>
           {filtresJSX}
         </div>
-      )}
+      </>)}
       {/* Grille produits */}
       {chargement ? (
         <div className="text-center py-5"><FontAwesomeIcon icon={faSpinner} spin size="2x" style={{ color: '#00d4aa' }} /></div>
@@ -508,7 +521,7 @@ const Magasin = () => {
                     </div>
 
                     {/* Prix */}
-                    <div className="d-flex flex-column gap-1 mb-3">
+                    <div className="d-flex flex-column gap-1 mb-2">
                       <div className="d-flex justify-content-between align-items-center">
                         <span className="text-muted small">Prix </span>
                         <span className="text-end">

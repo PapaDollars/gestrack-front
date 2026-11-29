@@ -13,6 +13,7 @@ const STATUTS = {
 
 const ModalCommandesEnCours = ({ commandes, onOuvrirFournisseur, onFermer }) => {
   const [recherche, setRecherche] = useState('');
+  const [filtreStatut, setFiltreStatut] = useState(''); // '' | 'EN_ATTENTE' | 'EN_COURS'
   // Photo d'une commande liée à un produit existant : celle du produit (la commande ne garde
   // une image que si on en a ajouté une). Listes produits du cache mémoire / serveur, comme la
   // fiche fournisseur — pas de lecture Firestore en plus si elles sont déjà en cache.
@@ -29,11 +30,12 @@ const ModalCommandesEnCours = ({ commandes, onOuvrirFournisseur, onFermer }) => 
   const liste = useMemo(() => {
     const t = recherche.toLowerCase().trim();
     return commandes
+      .filter(c => !filtreStatut || c.statut === filtreStatut)
       .filter(c => !t
         || c.produitNom?.toLowerCase().includes(t)
         || c.nomFournisseur?.toLowerCase().includes(t))
       .sort((a, b) => (b.createdAt || '').localeCompare(a.createdAt || ''));
-  }, [commandes, recherche]);
+  }, [commandes, recherche, filtreStatut]);
 
   return (
     <div className="modal d-block" style={{ background: 'rgba(0,0,0,0.5)', zIndex: 1050 }}
@@ -53,14 +55,22 @@ const ModalCommandesEnCours = ({ commandes, onOuvrirFournisseur, onFermer }) => 
             </button>
           </div>
 
-          <div className="px-4 pb-2">
-            <div className="input-group">
+          {/* Recherche et statut sur la même ligne */}
+          <div className="px-4 pb-2 d-flex gap-2">
+            <div className="input-group flex-grow-1" style={{ minWidth: 0 }}>
               <span className="input-group-text bg-body-secondary border-end-0">
                 <FontAwesomeIcon icon={faSearch} className="text-muted" />
               </span>
               <input className="form-control border-start-0" placeholder="Produit ou fournisseur..."
                 value={recherche} onChange={(e) => setRecherche(e.target.value)} />
             </div>
+            <select className="form-select flex-shrink-0" style={{ width: 'auto', maxWidth: '45%' }} aria-label="Statut de la commande"
+              value={filtreStatut} onChange={(e) => setFiltreStatut(e.target.value)}>
+              <option value="">Tous les statuts ({commandes.length})</option>
+              {Object.entries(STATUTS).map(([cle, st]) => (
+                <option key={cle} value={cle}>{st.label} ({commandes.filter(c => c.statut === cle).length})</option>
+              ))}
+            </select>
           </div>
 
           <div className="modal-body px-4 pt-2 pb-4">

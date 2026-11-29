@@ -293,7 +293,7 @@ const Factures = () => {
             {totalPages > 1 && (
               <div className="d-flex align-items-center justify-content-between px-2 px-sm-4 py-2 border-top"
                 style={{ flexShrink: 0 }}>
-                <span className="text-muted small">Page {pageCourante}/{totalPages} · {facturesFiltrees.length}</span>
+                <span className="text-muted small">Page {pageCourante}/{totalPages}</span>
                 <div className="d-flex gap-1">
                   <button className="btn btn-sm btn-light" disabled={pageCourante === 1} onClick={() => setPage(p => p - 1)}>
                     <FontAwesomeIcon icon={faChevronLeft} />

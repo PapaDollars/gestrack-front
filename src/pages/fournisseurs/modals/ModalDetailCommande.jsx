@@ -9,6 +9,7 @@ import { toast } from 'react-toastify';
 import { useOutletContext } from 'react-router-dom';
 import { moduleExclu } from '@/utils/acces';
 import useDepots, { nomDepot } from '@/hooks/useDepots';
+import ModalConfirmation from '@/components/common/ModalConfirmation';
 
 export const STATUTS = {
   EN_ATTENTE: { label: 'En attente',   bg: '#fff3cd', color: '#856404' },
@@ -22,6 +23,8 @@ const ModalDetailCommande = ({ commande, produit = null, onFermer, onActualiser,
   const [date, setDate]         = useState(new Date().toISOString().split('T')[0]);
   const [envoi, setEnvoi]       = useState(false);
   const [validation, setValidation]             = useState(null);
+  const [aSupprimer, setASupprimer]             = useState(null); // livraison non validée à supprimer
+  const [suppression, setSuppression]           = useState(false);
   // Plan sans magasin (ex. A.1) : le produit est forcément stocké en boutique
   const { acces } = useOutletContext() || {};
   const sansMagasin = moduleExclu(acces, 'magasin');
@@ -49,9 +52,34 @@ const ModalDetailCommande = ({ commande, produit = null, onFermer, onActualiser,
   const restant = commande.quantiteCommandee - (commande.quantiteLivree || 0);
   const pct     = Math.min(100, Math.round(((commande.quantiteLivree || 0) / commande.quantiteCommandee) * 100));
   const cfg     = STATUTS[commande.statut] || STATUTS.EN_ATTENTE;
+  // Déjà enregistré : livré + livraisons en attente (une nouvelle livraison ne peut pas dépasser la commande)
+  const arrondi = (n) => Math.round(n * 1000) / 1000;
+  const dejaEnregistre = arrondi((commande.livraisons || []).reduce((t, l) => t + (Number(l.quantite) || 0), 0));
+  const resteAEnregistrer = arrondi(commande.quantiteCommandee - dejaEnregistre);
+  // Livraison en attente qui ferait dépasser la commande si on la validait (ex. enregistrée deux fois)
+  const enTrop = (l) => !l.valide && arrondi((commande.quantiteLivree || 0) + (Number(l.quantite) || 0)) > commande.quantiteCommandee;
+
+  const supprimerLivraison = async () => {
+    setSuppression(true);
+    try {
+      const reponse = await fournisseursAPI.supprimerLivraison(commande.id, aSupprimer.id);
+      if (estMisEnAttente(reponse)) { setASupprimer(null); return; }
+      toast.success('Livraison supprimée');
+      setASupprimer(null);
+      onActualiser();
+    } catch (err) {
+      toast.error(err.response?.data?.message || 'Erreur lors de la suppression');
+    } finally { setSuppression(false); }
+  };
 
   const enregistrerLivraison = async () => {
     if (!quantite || parseFloat(quantite) <= 0) { toast.error('Quantité invalide'); return; }
+    if (parseFloat(quantite) > resteAEnregistrer) {
+      toast.error(resteAEnregistrer > 0
+        ? `Cette livraison dépasse la commande : vous pouvez encore enregistrer ${resteAEnregistrer} ${commande.unite} au plus (livrés + en attente).`
+        : 'Toute la commande est déjà enregistrée en livraisons. Supprimez une livraison en trop avant d\'en ajouter une autre.');
+      return;
+    }
     setEnvoi(true);
     try {
       const reponse = await fournisseursAPI.ajouterLivraison(commande.id, { quantite: parseFloat(quantite), date });
@@ -172,9 +200,16 @@ const ModalDetailCommande = ({ commande, produit = null, onFermer, onActualiser,
               </div>
               {commande.prixUnitaire > 0 && (
                 <div className="mt-2 small text-muted">
-                  <div>Prix par pièce : {formatMontant(commande.prixUnitaire)} — Total estimé : {formatMontant(commande.quantiteCommandee * ratioCommande * commande.prixUnitaire)}</div>
-                  {(commande.prixAchatBrut > 0 || commande.prixTransport > 0) && (
-                    <div>Brut : {formatMontant(commande.prixAchatBrut || 0)} + transport : {formatMontant(commande.prixTransport || 0)}</div>
+                  {(commande.prixAchatBrut > 0 || commande.prixTransport > 0) ? (() => {
+                    // Prix par pièce = brut + transport ; totaux sur toutes les pièces commandées
+                    const pieces = commande.quantiteCommandee * ratioCommande;
+                    return (<>
+                      <div>Prix par pièce : brut {formatMontant(commande.prixAchatBrut || 0)} + transport {formatMontant(commande.prixTransport || 0)} = <strong>{formatMontant(commande.prixUnitaire)}</strong></div>
+                      <div>Total estimé brut : <strong>{formatMontant(pieces * (commande.prixAchatBrut || 0))}</strong></div>
+                      <div>Total estimé avec transport : <strong>{formatMontant(pieces * commande.prixUnitaire)}</strong></div>
+                    </>);
+                  })() : (
+                    <div>Prix par pièce : {formatMontant(commande.prixUnitaire)} — Total estimé : {formatMontant(commande.quantiteCommandee * ratioCommande * commande.prixUnitaire)}</div>
                   )}
                 </div>
               )}
@@ -202,27 +237,39 @@ const ModalDetailCommande = ({ commande, produit = null, onFermer, onActualiser,
                         <div className="fw-semibold" style={{ color: 'var(--bs-body-color)', fontSize: 'var(--txt-lg)' }}>
                           {l.quantite} {commande.unite}
                         </div>
-                        <div className="text-muted small">{new Date(l.date).toLocaleDateString('fr-FR')}</div>
-                        {l.valide && l.valideLe && (
+                        {/* Validée : la phrase verte suffit (date et heure de l'ajout au stock) */}
+                        {l.valide && l.valideLe ? (
                           <div className="small" style={{ color: '#16a34a' }}>
                             <FontAwesomeIcon icon={faCheck} className="me-1" />
-                            Ajouté au stock le {new Date(l.valideLe).toLocaleDateString('fr-FR')}
+                            Ajouté au stock le {new Date(l.valideLe).toLocaleDateString('fr-FR')} à {new Date(l.valideLe).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }).replace(':', 'h')}
                           </div>
+                        ) : (
+                          <div className="text-muted small">{new Date(l.date).toLocaleDateString('fr-FR')}</div>
                         )}
                       </div>
-                      {l.valide ? (
-                        <span className="badge" style={{ background: '#d1e7dd', color: '#0f5132' }}>
-                          <FontAwesomeIcon icon={faCheck} className="me-1" />Stock ajouté
-                        </span>
-                      ) : (
-                        <button className="btn btn-sm text-white col-12 col-sm-auto"
-                          style={{ background: '#00d4aa', borderRadius: 8, fontSize: 'var(--txt-base)' }}
-                          disabled={validation === l.id}
-                          onClick={() => validerLivraison(l.id)}>
-                          {validation === l.id
-                            ? <FontAwesomeIcon icon={faSpinner} spin />
-                            : <><FontAwesomeIcon icon={faCheck} className="me-1" />Cliquer ici pour valider → Stock</>}
-                        </button>
+                      {!l.valide && (
+                        // Livraison en trop : bouton à droite de la quantité, texte en dessous (masqué sur mobile)
+                        <div className={`d-flex gap-2 ${enTrop(l) ? 'flex-column align-items-end ms-auto flex-shrink-0' : 'align-items-center col-12 col-sm-auto'}`}>
+                          <button className="btn btn-sm flex-shrink-0"
+                            style={{ background: 'rgba(239,68,68,0.12)', color: '#ef4444', borderRadius: 8, fontSize: 'var(--txt-base)' }}
+                            onClick={() => setASupprimer(l)}>
+                            <FontAwesomeIcon icon={faTrash} className="me-1" />Supprimer
+                          </button>
+                          {enTrop(l) ? (
+                            <span className="small fw-semibold d-none d-md-block" style={{ color: '#c2410c' }}>
+                              En trop : dépasse la quantité commandée
+                            </span>
+                          ) : (
+                            <button className="btn btn-sm text-white flex-grow-1"
+                              style={{ background: '#00d4aa', borderRadius: 8, fontSize: 'var(--txt-base)' }}
+                              disabled={validation === l.id}
+                              onClick={() => validerLivraison(l.id)}>
+                              {validation === l.id
+                                ? <FontAwesomeIcon icon={faSpinner} spin />
+                                : <><FontAwesomeIcon icon={faCheck} className="me-1" />Cliquer ici pour valider → Stock</>}
+                            </button>
+                          )}
+                        </div>
                       )}
                     </div>
                   ))}
@@ -247,6 +294,14 @@ const ModalDetailCommande = ({ commande, produit = null, onFermer, onActualiser,
           )}
         </div>
       </div>
+      {aSupprimer && (
+        <ModalConfirmation
+          message={`Supprimer la livraison de ${aSupprimer.quantite} ${commande.unite} du ${new Date(aSupprimer.date).toLocaleDateString('fr-FR')} ? Elle n'a pas encore été ajoutée au stock.`}
+          chargement={suppression}
+          onConfirmer={supprimerLivraison}
+          onAnnuler={() => setASupprimer(null)}
+        />
+      )}
     </div>
   );
 };

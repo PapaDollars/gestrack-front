@@ -86,6 +86,7 @@ export const ENDPOINTS = {
     parId:            (id) => `/fournisseurs/${id}`,
     livraisons:       (id) => `/fournisseurs/${id}/livraisons`,
     validerLivraison: (id, livraisonId) => `/fournisseurs/${id}/livraisons/${livraisonId}/valider`,
+    livraison:        (id, livraisonId) => `/fournisseurs/${id}/livraisons/${livraisonId}`,
   },
 
   // Plusieurs dépôts (plan A.3)

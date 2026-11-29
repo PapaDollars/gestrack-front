@@ -15,6 +15,7 @@ import { useRetourPage, useDefilementRetour } from '@/hooks/useRetourPage';
 import ModalDette from '@/pages/dettes/modals/ModalDette';
 import ModalChoisirClient from '@/pages/dettes/modals/ModalChoisirClient';
 import { ROUTES } from '@/utils/url/frontend';
+import BarreRechercheCollante, { HAUTEUR_BARRE_RECHERCHE, STYLE_CARTE_SOUS_BARRE } from '@/components/common/BarreRechercheCollante';
 
 const PAR_PAGE = 50;
 
@@ -64,6 +65,7 @@ const Dettes = () => {
   const [modalSelectClient, setModalSelectClient] = useState(false);
   const [clientPourDette, setClientPourDette]     = useState(null);
   const scrollRef = useRef(null);
+  const carteFiltresRef = useRef(null); // mobile : bouton « Filtres » qui y ramène
 
   const charger = async () => {
     try {
@@ -145,6 +147,26 @@ const Dettes = () => {
     ABANDONNEE: { cls: 'bg-secondary',         label: 'Abandonnée' },
     EN_COURS:   { cls: 'bg-warning text-dark', label: 'En cours' },
   };
+  // Couleur du montant = couleur du statut (sur mobile, la colonne Statut laisse la place à la date)
+  const COULEUR_MONTANT = { SOLDEE: '#16a34a', EN_RETARD: '#dc2626', EN_COURS: '#d97706', ABANDONNEE: '#9ca3af' };
+
+  const champRecherche = (
+    <div className="input-group">
+      <span className="input-group-text bg-body-secondary border-end-0">
+        <FontAwesomeIcon icon={faSearch} className="text-muted" />
+      </span>
+      <input className="form-control border-start-0" placeholder="Client ou description..."
+        value={recherche} onChange={(e) => setRecherche(e.target.value)} />
+      {recherche && (
+        <button type="button" className="btn btn-light border" onClick={() => setRecherche('')}>
+          <FontAwesomeIcon icon={faTimes} style={{ fontSize: 'var(--txt-sm)' }} />
+        </button>
+      )}
+    </div>
+  );
+  // Filtres actifs hors recherche (statut, période, montants) : chiffre affiché sur le bouton « Filtres »
+  const nbFiltresActifs = (filtreStatut ? 1 : 0) + (filtrePeriode ? 1 : 0)
+    + (montantMin > 0 || montantMax < montantMaxPossible ? 1 : 0);
 
   const filtresJSX = (
     <>
@@ -169,24 +191,18 @@ const Dettes = () => {
         ))}
       </div>
 
+    </>
+  );
+
+  const carteFiltresJSX = (
+    <>
       {/* Filtres */}
-      <div className="card border-0 shadow-sm mb-3" style={{ borderRadius: 14 }}>
-        <div className="card-body p-3">
+      <div className={`card border-0 shadow-sm ${isMobile ? 'mb-3' : 'mb-0'}`} style={isMobile ? STYLE_CARTE_SOUS_BARRE : { borderRadius: 14 }}>
+        {/* Mobile : suite de la barre de recherche collée (même carte, sans coupure) */}
+        <div className={`card-body ${isMobile ? 'px-3 pb-3 pt-1' : 'p-3'}`}>
           <div className="row g-3 align-items-end">
-            <div className="col-12 col-md-3">
-              <div className="input-group">
-                <span className="input-group-text bg-body-secondary border-end-0">
-                  <FontAwesomeIcon icon={faSearch} className="text-muted" />
-                </span>
-                <input className="form-control border-start-0" placeholder="Client ou description..."
-                  value={recherche} onChange={(e) => setRecherche(e.target.value)} />
-                {recherche && (
-                  <button type="button" className="btn btn-light border" onClick={() => setRecherche('')}>
-                    <FontAwesomeIcon icon={faTimes} style={{ fontSize: 'var(--txt-sm)' }} />
-                  </button>
-                )}
-              </div>
-            </div>
+            {/* Mobile : la recherche est sortie de la carte pour rester collée en haut (voir plus bas) */}
+            {!isMobile && <div className="col-12 col-md-3">{champRecherche}</div>}
             <div className="col-6 col-md-2">
               <div className="input-group">
                 <select className="form-select" value={filtreStatut} onChange={(e) => setFiltreStatut(e.target.value)}>
@@ -225,7 +241,7 @@ const Dettes = () => {
               <>
                 <div className="col-6 col-md">
                   <label className="form-label small text-muted mb-0">
-                    <FontAwesomeIcon icon={faFilter} className="me-1" />Min : <strong>{formatMontant(montantMin)}</strong>
+                    Min : <strong>{formatMontant(montantMin)}</strong>
                   </label>
                   <input type="range" className="form-range range-vert d-block" min={0} max={montantMaxPossible} step={1000}
                     style={{ '--vert-fin': `${montantMaxPossible ? montantMin / montantMaxPossible * 100 : 0}%` }}
@@ -239,16 +255,17 @@ const Dettes = () => {
                 </div>
               </>
             )}
-            <div className="col-12 col-md-auto d-flex align-items-center gap-2" style={{ minHeight: 38 }}>
-              {filtresActifs && (
+            {/* Filtres actifs : réinitialiser et nombre de dettes trouvées (le total est déjà en haut) */}
+            {filtresActifs && (
+              <div className="col-12 col-md-auto d-flex align-items-center gap-2" style={{ minHeight: 31, marginTop: isMobile ? '0.5rem' : undefined }}>
                 <button className="btn btn-sm d-flex align-items-center gap-1"
                   style={{ background: 'rgba(239,68,68,0.12)', color: '#ef4444' }}
                   onClick={reinitialiserFiltres}>
                   <FontAwesomeIcon icon={faFilter} /> Réinitialiser
                 </button>
-              )}
-              <span className="text-muted small ms-auto text-nowrap">{filtres.length} / {dettes.length}</span>
-            </div>
+                <span className="text-muted small ms-auto text-nowrap">{filtres.length} / {dettes.length}</span>
+              </div>
+            )}
           </div>
           {filtrePeriode === 'personnalise' && (
             <div className="row g-2 mt-1">
@@ -289,6 +306,7 @@ const Dettes = () => {
       {!isMobile && (
         <div style={{ flexShrink: 0, marginBottom: '0.75rem' }}>
           {filtresJSX}
+          {carteFiltresJSX}
         </div>
       )}
 
@@ -297,11 +315,14 @@ const Dettes = () => {
         style={isMobile
           ? { flex:1, overflowY:'auto', overflowX:'hidden', minHeight:0 }
           : { flex:1, minHeight:0, display:'flex', flexDirection:'column' }}>
-      {isMobile && (
-        <div style={{ marginBottom: '0.75rem' }}>
-          {filtresJSX}
-        </div>
-      )}
+      {isMobile && (<>
+        {filtresJSX}
+        {/* Recherche : enfant direct de la zone qui défile, pour rester collée en haut jusqu'en bas de la liste */}
+        <BarreRechercheCollante nbFiltresActifs={nbFiltresActifs} zoneRef={scrollRef} cibleRef={carteFiltresRef}>
+          {champRecherche}
+        </BarreRechercheCollante>
+        <div ref={carteFiltresRef} style={{ marginBottom: '0.75rem' }}>{carteFiltresJSX}</div>
+      </>)}
       <div className="card border-0 shadow-sm" style={{ borderRadius: 14, minHeight: 0, display: 'flex', flexDirection: 'column', overflow: isMobile ? 'visible' : 'hidden', flex: isMobile ? undefined : 1 }}>
         {chargement ? (
           <div className="text-center py-5"><FontAwesomeIcon icon={faSpinner} spin size="2x" style={{ color: '#00d4aa' }} /></div>
@@ -316,13 +337,13 @@ const Dettes = () => {
             <div ref={isMobile ? null : scrollRef}
               style={isMobile ? undefined : { flex: 1, minHeight: 0, overflow: 'auto' }}>
               <table className="table table-hover align-middle mb-0">
-                <thead style={{ position: 'sticky', top: 0, background: 'var(--bs-body-bg)', zIndex: 2 }}>
+                <thead style={{ position: 'sticky', top: isMobile ? HAUTEUR_BARRE_RECHERCHE : 0, background: 'var(--bs-body-bg)', zIndex: 2 }}>
                   <tr>
                     <th className="small fw-semibold text-muted border-0 ps-3">Client</th>
                     <th className="small fw-semibold text-muted border-0 d-none d-md-table-cell">Description</th>
                     <th className="small fw-semibold text-muted border-0">Montant</th>
-                    <th className="small fw-semibold text-muted border-0">Statut</th>
-                    <th className="small fw-semibold text-muted border-0 d-none d-sm-table-cell">Date</th>
+                    <th className="small fw-semibold text-muted border-0 d-none d-sm-table-cell">Statut</th>
+                    <th className="small fw-semibold text-muted border-0">Date</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -335,13 +356,15 @@ const Dettes = () => {
                         title="Cliquer pour voir les détails">
                         <td className="fw-semibold ps-3 small">{dette.clientNom}</td>
                         <td className="text-muted small d-none d-md-table-cell">{dette.description || '—'}</td>
-                        <td className="fw-bold" style={{
-                          color: dette.statut === 'SOLDEE' ? '#16a34a' : dette.statut === 'ABANDONNEE' ? '#9ca3af' : '#dc2626'
-                        }}>
+                        <td className="fw-bold" style={{ color: COULEUR_MONTANT[dette.statut] || COULEUR_MONTANT.EN_COURS }}>
                           {formatMontant(montantDette(dette))}
                         </td>
-                        <td><span className={`badge ${cls}`} style={{ fontSize: 'var(--txt-xs)' }}>{label}</span></td>
-                        <td className="text-muted small d-none d-sm-table-cell">{fmtDH(dette.createdAt)}</td>
+                        <td className="d-none d-sm-table-cell"><span className={`badge ${cls}`} style={{ fontSize: 'var(--txt-xs)' }}>{label}</span></td>
+                        {/* Date de création : jour seulement sur mobile, avec l'heure sur grand écran */}
+                        <td className="text-muted small text-nowrap">
+                          <span className="d-sm-none">{dette.createdAt ? new Date(dette.createdAt).toLocaleDateString('fr-FR') : '—'}</span>
+                          <span className="d-none d-sm-inline">{fmtDH(dette.createdAt)}</span>
+                        </td>
                       </tr>
                     );
                   })}
@@ -354,7 +377,7 @@ const Dettes = () => {
               <div className="d-flex align-items-center justify-content-between px-4 py-2 border-top"
                 style={{ flexShrink: 0, background: 'var(--bs-body-bg)', borderRadius: '0 0 14px 14px', ...(isMobile ? { position: 'sticky', bottom: 0, zIndex: 2 } : {}) }}>
                 <span className="text-muted small">
-                  Page {pageCourante} / {totalPages} — {filtres.length} dette(s)
+                  Page {pageCourante} / {totalPages}
                 </span>
                 <div className="d-flex gap-1">
                   <button className="btn btn-sm btn-light" disabled={pageCourante === 1} onClick={() => changerPage(1)}>«</button>

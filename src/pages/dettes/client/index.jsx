@@ -5,7 +5,7 @@ import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import {
   faArrowLeft, faPlus, faMinus, faTrash, faFilter,
   faHistory, faSpinner, faFileInvoiceDollar, faChevronDown, faChevronUp, faCheckCircle, faBan,
-  faChevronLeft, faChevronRight, faPrint, faEdit, faRotateLeft, faInfoCircle,
+  faChevronLeft, faChevronRight, faPrint, faEdit, faRotateLeft, faInfoCircle, faSearch, faTimes,
 } from '@fortawesome/free-solid-svg-icons';
 import { imprimerFactureDette, imprimerToutesDettesClient } from '@/utils/pdfTemplates';
 import { fmtDH } from '@/utils/pdf';
@@ -23,6 +23,7 @@ import ModalConfirmation from '@/components/common/ModalConfirmation';
 import ModalDetailClient from '@/pages/clients/modals/ModalDetailClient';
 import ModalClient from '@/pages/clients/modals/ModalClient';
 import MenuActions from '@/components/common/MenuActions';
+import BarreRechercheCollante, { STYLE_CARTE_SOUS_BARRE } from '@/components/common/BarreRechercheCollante';
 import { ROUTES } from '@/utils/url/frontend';
 
 // Montant pertinent selon le statut
@@ -62,7 +63,7 @@ const passeFiltrePeriode = (dette, periode, dateDebut, dateFin) => {
   return true;
 };
 
-const PAR_PAGE = 8;
+const PAR_PAGE = 20;
 
 // Anti-doublon : bloque la répétition silencieuse d'une même action (clic multiple, reflow, etc.)
 const DUREE_ANTI_DOUBLON_MS = 180 * 1000;
@@ -111,7 +112,9 @@ const DettesClient = () => {
   // Mémorise, par dette, la dernière action effectuée (type + montant + horodatage)
   const dernieresActionsRef = useRef({});
   // Filtres
+  const [recherche, setRecherche]         = useState(r?.recherche ?? '');
   const [filtreStatut, setFiltreStatut]   = useState(r?.filtreStatut ?? '');
+  const carteFiltresRef = useRef(null); // mobile : bouton « Filtres » qui y ramène
   const [filtrePeriode, setFiltrePeriode] = useState(r?.filtrePeriode ?? '');
   const [dateDebut, setDateDebut]         = useState(r?.dateDebut ?? '');
   const [dateFin, setDateFin]             = useState(r?.dateFin ?? '');
@@ -304,20 +307,25 @@ const DettesClient = () => {
   const montantMaxPossible = useMemo(() => Math.max(0, ...dettes.map(montantDette)), [dettes]);
 
   const dettesFiltrees = useMemo(() => dettes.filter(d => {
+    const t = recherche.trim().toLowerCase();
+    if (t && !(d.description || '').toLowerCase().includes(t)) return false;
     if (filtreStatut && d.statut !== filtreStatut) return false;
     if (!passeFiltrePeriode(d, filtrePeriode, dateDebut, dateFin)) return false;
     const m = montantDette(d);
     if (m < montantMin || m > montantMax) return false;
     return true;
-  }), [dettes, filtreStatut, filtrePeriode, dateDebut, dateFin, montantMin, montantMax]);
+  }), [dettes, recherche, filtreStatut, filtrePeriode, dateDebut, dateFin, montantMin, montantMax]);
 
   const reinitialiserFiltres = () => {
-    setFiltreStatut(''); setFiltrePeriode('');
+    setRecherche(''); setFiltreStatut(''); setFiltrePeriode('');
     setDateDebut(''); setDateFin('');
     setMontantMin(0); setMontantMax(montantMaxPossible);
   };
 
-  const filtresActifs = filtreStatut || filtrePeriode || montantMin > 0 || montantMax < montantMaxPossible;
+  const filtresActifs = recherche || filtreStatut || filtrePeriode || montantMin > 0 || montantMax < montantMaxPossible;
+  // Filtres actifs hors recherche : chiffre du bouton « Filtres » (mobile)
+  const nbFiltresActifs = (filtreStatut ? 1 : 0) + (filtrePeriode ? 1 : 0)
+    + (montantMin > 0 || montantMax < montantMaxPossible ? 1 : 0);
 
   const totalPages   = Math.max(1, Math.ceil(dettesFiltrees.length / PAR_PAGE));
   const pageCourante = Math.min(page, totalPages);
@@ -338,8 +346,8 @@ const DettesClient = () => {
   useDefilementRetour(`dettes_client_${clientId}_liste`, zoneListeRef, listePrete);
   useEffect(() => {
     if (chargement) return;
-    memoriser({ filtreStatut, filtrePeriode, dateDebut, dateFin, montantMin, montantMax, montantMaxPossible, page: pageCourante, detteExpansee });
-  }, [chargement, filtreStatut, filtrePeriode, dateDebut, dateFin, montantMin, montantMax, montantMaxPossible, pageCourante, detteExpansee]); // eslint-disable-line
+    memoriser({ recherche, filtreStatut, filtrePeriode, dateDebut, dateFin, montantMin, montantMax, montantMaxPossible, page: pageCourante, detteExpansee });
+  }, [chargement, recherche, filtreStatut, filtrePeriode, dateDebut, dateFin, montantMin, montantMax, montantMaxPossible, pageCourante, detteExpansee]); // eslint-disable-line
 
   const statutBadge = (statut) => {
     const styles = {
@@ -386,11 +394,34 @@ const DettesClient = () => {
           </div>
         ))}
       </div>
+    </>
+  );
 
+  // Recherche dans les dettes du client (description, n° de facture)
+  const champRecherche = (
+    <div className="input-group">
+      <span className="input-group-text bg-body-secondary border-end-0">
+        <FontAwesomeIcon icon={faSearch} className="text-muted" />
+      </span>
+      <input className="form-control border-start-0" placeholder="Facture ou description..."
+        value={recherche} onChange={(e) => setRecherche(e.target.value)} />
+      {recherche && (
+        <button type="button" className="btn btn-light border" onClick={() => setRecherche('')}>
+          <FontAwesomeIcon icon={faTimes} style={{ fontSize: 'var(--txt-sm)' }} />
+        </button>
+      )}
+    </div>
+  );
+
+  const carteFiltresJSX = (
+    <>
       {dettes.length > 0 && (
-        <div className="card border-0 shadow-sm mb-3" style={{ borderRadius: 14 }}>
-          <div className="card-body p-3">
-            <div className="row g-4 align-items-end">
+        <div className={`card border-0 shadow-sm ${isMobile ? 'mb-3' : 'mb-0'}`} style={isMobile ? STYLE_CARTE_SOUS_BARRE : { borderRadius: 14 }}>
+          {/* Mobile : suite de la barre de recherche collée (même carte, sans coupure) */}
+          <div className={`card-body ${isMobile ? 'px-3 pb-3 pt-1' : 'p-3'}`}>
+            <div className="row g-3 align-items-end">
+              {/* Recherche (mobile : sortie de la carte, collée en haut — voir BarreRechercheCollante) */}
+              {!isMobile && <div className="col-12 col-md-3">{champRecherche}</div>}
               <div className="col-6 col-md-2">
                 <select className="form-select form-select-sm" value={filtreStatut} onChange={(e) => setFiltreStatut(e.target.value)}>
                   <option value="">Tous Statuts</option>
@@ -414,15 +445,15 @@ const DettesClient = () => {
               </div>
               {montantMaxPossible > 0 && (
                 <>
-                  <div className="col-6 col-md-3">
+                  <div className="col-6 col-md">
                     <label className="form-label small text-muted mb-0">
-                      <FontAwesomeIcon icon={faFilter} className="me-1" />Min : <strong>{formatMontant(montantMin)}</strong>
+                      Min : <strong>{formatMontant(montantMin)}</strong>
                     </label>
                     <input type="range" className="form-range range-vert d-block" min={0} max={montantMaxPossible} step={1000}
                     style={{ '--vert-fin': `${montantMaxPossible ? montantMin / montantMaxPossible * 100 : 0}%` }}
                       value={montantMin} onChange={(e) => setMontantMin(Math.min(+e.target.value, montantMax))} />
                   </div>
-                  <div className="col-6 col-md-3">
+                  <div className="col-6 col-md">
                     <label className="form-label small text-muted mb-0">Max : <strong>{formatMontant(montantMax)}</strong></label>
                     <input type="range" className="form-range range-vert d-block" min={0} max={montantMaxPossible} step={1000}
                     style={{ '--vert-debut': `${montantMaxPossible ? montantMax / montantMaxPossible * 100 : 100}%`, '--vert-fin': '100%' }}
@@ -430,16 +461,17 @@ const DettesClient = () => {
                   </div>
                 </>
               )}
-              <div className="col-12 col-md d-flex align-items-center gap-2" style={{ minHeight: 31 }}>
-                {filtresActifs && (
+              {/* Filtres actifs : réinitialiser et nombre trouvé (le total est déjà en haut) */}
+              {filtresActifs && (
+                <div className="col-12 col-md-auto d-flex align-items-center gap-2" style={{ minHeight: 31, marginTop: isMobile ? '0.5rem' : undefined }}>
                   <button className="btn btn-sm d-flex align-items-center gap-1"
                     style={{ background: 'rgba(239,68,68,0.12)', color: '#ef4444' }}
                     onClick={reinitialiserFiltres}>
                     <FontAwesomeIcon icon={faFilter} /> Réinitialiser
                   </button>
-                )}
-                <span className="text-muted small ms-auto text-nowrap">{dettesFiltrees.length} / {dettes.length} dette(s)</span>
-              </div>
+                  <span className="text-muted small ms-auto text-nowrap">{dettesFiltrees.length} / {dettes.length}</span>
+                </div>
+              )}
             </div>
             {filtrePeriode === 'personnalise' && (
               <div className="row g-2 mt-1">
@@ -482,7 +514,6 @@ const DettesClient = () => {
                 </button>
               )}
             </div>
-            {client && <span className="text-muted small">{client.profession}</span>}
           </div>
           <div className="d-flex gap-2 ms-auto">
             {dettes.length > 0 && (
@@ -503,12 +534,21 @@ const DettesClient = () => {
       {!isMobile && (
         <div style={{ flexShrink: 0 }}>
           {entete}
+          {carteFiltresJSX}
         </div>
       )}
 
       {/* ── Zone scrollable ── */}
       <div ref={zoneExterneRef} style={{ flex: 1, overflowY: 'auto', overflowX: 'hidden', minHeight: 0 }}>
-        {isMobile && entete}
+        {isMobile && (<>
+          {entete}
+          {dettes.length > 0 && (<>
+            <BarreRechercheCollante nbFiltresActifs={nbFiltresActifs} zoneRef={zoneExterneRef} cibleRef={carteFiltresRef}>
+              {champRecherche}
+            </BarreRechercheCollante>
+            <div ref={carteFiltresRef}>{carteFiltresJSX}</div>
+          </>)}
+        </>)}
 
       {/* ── Liste scrollable + pagination ── */}
       {dettes.length === 0 ? (
@@ -517,8 +557,10 @@ const DettesClient = () => {
           Aucune dette enregistrée
         </div>
       ) : (
-        <div className="card border-0 shadow-sm" style={{ borderRadius: 14, flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column' }}>
-          <div ref={zoneListeRef} style={{ flex: 1, overflowY: 'auto', padding: '1rem' }}>
+        // Grand écran : pas de carte autour de la liste (les dettes sont déjà des cartes) et la liste
+        // commence juste sous les filtres : les dettes disparaissent net sous la carte des filtres
+        <div className={isMobile ? 'card border-0 shadow-sm' : ''} style={{ borderRadius: 14, flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column' }}>
+          <div ref={zoneListeRef} style={{ flex: 1, overflowY: 'auto', padding: isMobile ? '1rem' : '0.75rem 0 0.5rem' }}>
             <div className="d-flex flex-column gap-2">
           {dettesFiltrees.length === 0 ? (
             <div className="text-center py-4 text-muted small">Aucune dette ne correspond aux filtres</div>
@@ -666,9 +708,10 @@ const DettesClient = () => {
 
           {/* Pagination */}
           {totalPages > 1 && (
-            <div className="d-flex align-items-center justify-content-between px-4 py-2 border-top" style={{ flexShrink: 0 }}>
+            <div className={`d-flex align-items-center justify-content-between px-4 py-2 ${isMobile ? 'border-top' : 'shadow-sm'}`}
+              style={{ flexShrink: 0, ...(isMobile ? {} : { background: 'var(--bs-body-bg)', borderRadius: 14 }) }}>
               <span className="text-muted small">
-                Page {pageCourante} / {totalPages} — {dettesFiltrees.length} dette(s)
+                Page {pageCourante} / {totalPages}
               </span>
               <div className="d-flex gap-1">
                 <button className="btn btn-sm btn-light" disabled={pageCourante === 1} onClick={() => setPage(1)}>«</button>

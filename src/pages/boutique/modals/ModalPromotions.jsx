@@ -137,8 +137,8 @@ const ModalPromotions = ({ produits, api, lieu = 'Boutique', onFermer, onSucces 
       {/* Pas de fermeture au clic à côté : on ne perd pas les promotions en cours de saisie */}
       <div className="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable modal-fullscreen-sm-down">
         <div className="modal-content border-0" style={{ borderRadius: 16, background: 'var(--bs-body-bg)' }}>
-          <div className="modal-header border-0 px-3 px-sm-4 pt-4 pb-2">
-            <div className="min-w-0">
+          <div className="modal-header border-0 px-3 px-sm-4 pt-4 pb-2 align-items-start gap-2">
+            <div className="min-w-0 flex-grow-1">
               <h5 className="fw-semibold mb-0 d-flex align-items-center gap-2" style={{ color: 'var(--bs-body-color)' }}>
                 <FontAwesomeIcon icon={faTags} style={{ color: '#d97706' }} /> Promotions — {lieu}
               </h5>
@@ -147,7 +147,7 @@ const ModalPromotions = ({ produits, api, lieu = 'Boutique', onFermer, onSucces 
                 Le prix d'avant est barré sur les pages publiques seulement s'il est plus grand que le prix affiché (prix catalogue s'il est rempli, sinon prix de vente).
               </div>
             </div>
-            <button className="btn btn-light btn-sm rounded-circle ms-auto flex-shrink-0" onClick={onFermer} disabled={envoi}>
+            <button className="btn btn-light btn-sm rounded-circle ms-auto flex-shrink-0 align-self-start" aria-label="Fermer" onClick={onFermer} disabled={envoi}>
               <FontAwesomeIcon icon={faTimes} />
             </button>
           </div>
@@ -181,17 +181,20 @@ const ModalPromotions = ({ produits, api, lieu = 'Boutique', onFermer, onSucces 
               </div>
             )}
             {selection.size > 0 && (
-              <div className="d-flex flex-wrap align-items-center justify-content-end gap-2 mt-2 p-2 rounded-3" style={{ background: 'var(--bs-secondary-bg)' }}>
-                <span className="small fw-semibold me-auto" style={{ color: 'var(--bs-body-color)' }}>{selection.size} sélectionné(s)</span>
-                <button type="button" className="btn btn-sm" style={{ background: '#f3f4f6', color: '#6b7280', borderRadius: 8 }}
+              // Une seule ligne, même sur mobile (texte plus court et boutons resserrés)
+              <div className="d-flex flex-nowrap align-items-center gap-1 gap-sm-2 mt-2 p-2 rounded-3" style={{ background: 'var(--bs-secondary-bg)' }}>
+                <span className="small fw-semibold me-auto text-truncate" style={{ color: 'var(--bs-body-color)', minWidth: 0 }}>
+                  {selection.size}<span className="d-sm-none"> choisi(s)</span><span className="d-none d-sm-inline"> sélectionné(s)</span>
+                </span>
+                <button type="button" className="btn btn-sm text-nowrap flex-shrink-0 px-2" style={{ background: '#f3f4f6', color: '#6b7280', borderRadius: 8 }}
                   onClick={() => appliquer({ enSolde: false, venteFlash: false, prixAvantSolde: '', prixAvantFlash: '' })}>
                   <FontAwesomeIcon icon={faBan} className="me-1" />Retirer
                 </button>
-                <button type="button" className="btn btn-sm" style={{ background: '#fef3c7', color: '#b45309', borderRadius: 8 }}
+                <button type="button" className="btn btn-sm text-nowrap flex-shrink-0 px-2" style={{ background: '#fef3c7', color: '#b45309', borderRadius: 8 }}
                   onClick={() => appliquer({ enSolde: true, venteFlash: false, prixAvantFlash: '' })}>
                   <FontAwesomeIcon icon={faTags} className="me-1" />Soldes
                 </button>
-                <button type="button" className="btn btn-sm" style={{ background: '#fee2e2', color: '#dc2626', borderRadius: 8 }}
+                <button type="button" className="btn btn-sm text-nowrap flex-shrink-0 px-2" style={{ background: '#fee2e2', color: '#dc2626', borderRadius: 8 }}
                   onClick={() => appliquer({ venteFlash: true, enSolde: false, prixAvantSolde: '' })}>
                   <FontAwesomeIcon icon={faBolt} className="me-1" />Vente Flash
                 </button>

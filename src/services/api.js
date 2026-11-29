@@ -404,6 +404,8 @@ export const fournisseursAPI = {
   delete:          (id)              => api.delete(EP.fournisseurs.parId(id)),
   ajouterLivraison:(id, data)        => api.post(EP.fournisseurs.livraisons(id), data),
   validerLivraison:(id, lid, data={})=> api.post(EP.fournisseurs.validerLivraison(id, lid), data),
+  // Livraison pas encore validée seulement (ex. enregistrée deux fois)
+  supprimerLivraison:(id, lid)       => api.delete(EP.fournisseurs.livraison(id, lid)),
 };
 
 export const fournisseursContactsAPI = {

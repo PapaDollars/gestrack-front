@@ -3,7 +3,7 @@
 // ici quand un libellé change.
 import {
   faHome, faUsers, faFileInvoiceDollar, faStore, faWarehouse, faChartLine,
-  faBell, faCog, faReceipt, faTruck, faCommentDots, faGlobe,
+  faBell, faCog, faReceipt, faTruck, faCommentDots, faGlobe, faClipboardCheck, faBuilding,
 } from '@fortawesome/free-solid-svg-icons';
 import { EMAIL_CONTACT } from '@/utils/url/frontend';
 
@@ -88,12 +88,14 @@ export const RUBRIQUES = [
       'Sur une dette, le menu « Actions » propose : Paiement (le client rembourse une partie), Ajouter (il prend encore à crédit), Solder (il a tout payé), Abandonner (vous renoncez à cet argent), Imprimer.',
       '« Historique » sous chaque dette montre tous les paiements, avec la date et le moyen de paiement.',
       'Pour une dette sans facture (argent prêté, ancienne dette), cliquez sur « Nouvelle dette ».',
+      'Dans les dettes d\'un client, la recherche « Facture ou description… » retrouve vite une dette (ex. le numéro de la facture).',
     ],
     astuces: [
       'Une dette passe « En retard » quand elle dépasse le délai choisi dans Paramètres › Rappels. Vous recevez alors une notification.',
       'Une dette créée avec « Nouvelle dette » ne touche ni le stock ni les finances : pour une vente à crédit, passez plutôt par une facture.',
       '« Imprimer les dettes » prépare un relevé à remettre au client.',
       'L\'icône ⓘ à côté du nom du client ouvre sa fiche sans quitter la page.',
+      'La couleur du montant indique l\'état de la dette : vert = soldée, orange = en cours, rouge = en retard, gris = abandonnée.',
     ],
   },
   {
@@ -104,6 +106,7 @@ export const RUBRIQUES = [
       'Cliquez sur une carte produit pour ouvrir ses détails : Vendre (sortie de stock sans facture), Ajuster (corriger le stock après un comptage), Modifier, Supprimer, et l\'historique de tous les mouvements.',
       '« Promotions » met plusieurs produits en Soldes ou en Vente Flash en une fois, avec l\'ancien prix barré.',
       '« Importer produit » reprend un produit qui existe déjà dans le Magasin.',
+      '« Inventaire » lance un comptage de tout le stock ou de certaines catégories (voir la rubrique Inventaire).',
     ],
     astuces: [
       'Vendre en « Détail » impose au moins le prix enregistré ; en « Gros », le prix est libre (pour les revendeurs).',
@@ -119,10 +122,46 @@ export const RUBRIQUES = [
       'Ajoutez vos produits avec « Nouveau produit », comme en boutique.',
       '« Transférer » envoie des produits du magasin vers la boutique : le stock baisse ici et monte en boutique. Si le produit n\'existe pas encore en boutique, il est créé.',
       'Dans les détails d\'un produit, « Transférer » fait la même chose pour un seul produit, et « Ajuster » corrige le stock.',
+      'Dans la fenêtre « Transférer », l\'onglet « Historique » liste les transferts déjà faits (vers la boutique et entre dépôts), avec la date et les quantités.',
+      'Avec plusieurs dépôts, choisissez le dépôt affiché en haut de la page (ou « Tous les dépôts »). Voir la rubrique Dépôts.',
     ],
     astuces: [
       'Les promotions se gèrent uniquement depuis la Boutique. Le magasin affiche les badges Soldes et Vente Flash du même produit en boutique.',
       'Un produit du magasin et son équivalent en boutique partagent le nom, les prix, la catégorie et l\'unité. Chacun garde son propre stock.',
+    ],
+  },
+  {
+    id: 'inventaire', icon: faClipboardCheck, color: '#4f46e5', titre: 'Inventaire',
+    a_quoi_ca_sert: 'Compter le stock réel, voir les écarts avec le stock enregistré et corriger en une fois (versions Pro).',
+    etapes: [
+      'Dans Boutique ou Magasin, cliquez sur « Inventaire », puis « Lancer un inventaire » : tous les produits ou certaines catégories (un rayon à la fois).',
+      'Écrivez votre prénom dans « Qui compte ? » : il est noté sur chaque produit que vous comptez. Plusieurs personnes peuvent compter en même temps, chacune sur son téléphone.',
+      'Pour chaque produit, saisissez la quantité comptée et « Enregistrer », ou « Ignorer » s\'il ne doit pas être compté. « Scanner » lit l\'étiquette QR du produit pour l\'ouvrir directement.',
+      'Les pastilles en haut (À compter, Conforme, Manquant, En trop…) filtrent la liste.',
+      '« Écarts et validations » montre les produits dont le compte diffère du stock. « Valider » sur une ligne corrige ce produit tout de suite ; « Recompter » le rouvre ; les filtres Tous / Non validés / Validés aident à s\'y retrouver.',
+      'À la fin, « Valider et corriger » met tous les stocks à jour et clôture l\'inventaire. « Rapport PDF » imprime le résultat.',
+    ],
+    astuces: [
+      '« Étiquettes QR » imprime une étiquette par produit, à coller sur l\'étagère pour scanner plus vite.',
+      '« Inventaires passés » garde les inventaires validés, avec leur rapport.',
+      'Les prénoms déjà utilisés sont proposés dans la liste de « Qui compte ? » ; la croix retire une personne qui ne fait plus les inventaires.',
+      'Pendant l\'inventaire, les produits pas encore comptés apparaissent estompés dans Boutique ou Magasin.',
+    ],
+  },
+  {
+    id: 'depots', icon: faBuilding, color: '#0891b2', titre: 'Dépôts (plusieurs magasins)',
+    a_quoi_ca_sert: 'Répartir votre stock de réserve entre plusieurs magasins, chacun avec son propre stock (plan A.3).',
+    etapes: [
+      'Dans Paramètres › Dépôts, cliquez sur « Nouveau dépôt » : nom, adresse, responsable. Vous pouvez aussi renommer le Dépôt principal (votre Magasin d\'origine).',
+      'Dans Magasin, choisissez le dépôt affiché en haut de la page, ou « Tous les dépôts » pour voir le stock de chacun.',
+      'Pour déplacer de la marchandise, utilisez « Transférer » et choisissez un dépôt dans « Vers ». Le produit est créé dans le dépôt de destination s\'il n\'y est pas encore.',
+      'Une commande fournisseur peut être livrée directement dans le dépôt de votre choix.',
+    ],
+    astuces: [
+      '5 dépôts au maximum, Dépôt principal compris.',
+      'Le nom, le prix et la photo d\'un produit restent les mêmes dans tous les dépôts ; seul le stock change.',
+      'Un dépôt qui contient encore du stock ne peut pas être archivé : transférez d\'abord son stock.',
+      'L\'inventaire se fait dépôt par dépôt.',
     ],
   },
   {
@@ -133,9 +172,14 @@ export const RUBRIQUES = [
       'Ouvrez le fournisseur et cliquez sur « Nouvelle commande » : choisissez les produits (ou créez-en un nouveau), la quantité, le prix d\'achat et la destination (Boutique ou Magasin).',
       'Quand la marchandise arrive, ouvrez la commande et cliquez sur « + Enregistrer la livraison » avec la quantité reçue. Une commande peut arriver en plusieurs fois.',
       'Validez la livraison (« Cliquer ici pour valider → Stock ») : le stock du produit augmente à ce moment-là.',
+      'Une livraison enregistrée par erreur (ou deux fois) et pas encore validée se retire avec « Supprimer ».',
+      '« Commandes en cours » (en haut de la page) liste toutes les commandes pas encore livrées, avec un filtre par statut.',
     ],
     astuces: [
       'La barre de progression montre combien a été livré sur ce qui a été commandé.',
+      'Une livraison ne peut pas dépasser la quantité commandée : GesTrack vous indique ce qu\'il reste à recevoir. Une livraison « En trop » ne peut pas être validée.',
+      'Dans le détail d\'une commande, vous voyez le prix par pièce (brut + transport), le total estimé brut et le total avec transport.',
+      'Le filtre « Tout livré » montre les fournisseurs dont toutes les commandes sont arrivées.',
       'Si le prix d\'achat change d\'une commande à l\'autre, GesTrack calcule un prix d\'achat moyen (voir « CUMP » dans les mots à connaître).',
       'Le chiffre orange à côté de « Fournisseurs » dans le menu compte les commandes encore en cours.',
     ],
@@ -200,6 +244,7 @@ export const RUBRIQUES = [
       'Applications : installer GesTrack sur votre téléphone ou ordinateur, comme une vraie application.',
       'Rappels : au bout de combien de jours une dette est considérée en retard.',
       'Factures : le texte imprimé en bas de vos factures.',
+      'Dépôts : vos magasins de réserve (plan A.3), voir la rubrique Dépôts.',
       'Sites vitrine : votre catalogue en ligne, votre logo et les réponses WhatsApp.',
       'Galeries : les images que vous avez importées ; celles qui ne servent plus peuvent être supprimées.',
       'Exports : télécharger la liste de vos clients ou de vos produits.',
@@ -220,7 +265,10 @@ export const MOTS = [
   { mot: 'Soldes', def: 'Produit vendu pour s\'en débarrasser : ses ventes comptent dans le chiffre d\'affaires, pas dans les bénéfices.' },
   { mot: 'Vente Flash', def: 'Promotion courte, mise en avant sur votre catalogue avec l\'ancien prix barré.' },
   { mot: 'Ajuster', def: 'Corriger le stock enregistré pour qu\'il corresponde à ce que vous avez compté.' },
-  { mot: 'Transférer', def: 'Faire passer de la marchandise du Magasin vers la Boutique.' },
+  { mot: 'Transférer', def: 'Faire passer de la marchandise du Magasin vers la Boutique, ou d\'un dépôt à un autre.' },
+  { mot: 'Dépôt', def: 'Un magasin de réserve. Le Dépôt principal est votre Magasin d\'origine ; vous pouvez en ajouter d\'autres (plan A.3).' },
+  { mot: 'Inventaire', def: 'Le comptage du stock réel, produit par produit, pour corriger le stock enregistré.' },
+  { mot: 'Écart', def: 'Différence entre ce que vous avez compté et le stock enregistré : « Manquant » s\'il en manque, « En trop » s\'il y en a plus.' },
   { mot: 'CUMP', def: 'Coût Unitaire Moyen Pondéré : quand vous rachetez un produit à un autre prix, le prix d\'achat devient la moyenne des deux, selon les quantités.' },
   { mot: 'Code des prix', def: 'Un code, différent du mot de passe de connexion, qui cache les prix d\'achat et les bénéfices.' },
 ];
@@ -266,6 +314,18 @@ export const FAQ_ITEMS = [
   {
     q: 'Puis-je utiliser GesTrack sans internet ?',
     a: 'En partie. Les pages déjà ouvertes restent visibles, et une action faite sans connexion est mise en attente : elle s\'enregistre dès que la connexion revient. Tant que vous n\'avez pas vu la confirmation, elle n\'est pas encore enregistrée. Le voyant en haut de l\'écran indique « Connecté », « Hors ligne » ou « Synchronisation… ».',
+  },
+  {
+    q: 'La connexion a coupé pendant que j\'enregistrais : l\'action sera-t-elle comptée deux fois ?',
+    a: 'Non. Quand une action est renvoyée après une coupure (vente, sortie ou entrée de stock, transfert, dette, paiement, livraison fournisseur, facture), GesTrack reconnaît qu\'elle a déjà été enregistrée et ne la refait pas.',
+  },
+  {
+    q: 'Une livraison fournisseur apparaît deux fois, que faire ?',
+    a: 'Ouvrez la commande et cliquez sur « Supprimer » à côté de la livraison en trop (elle ne doit pas être validée). Une livraison qui dépasse la quantité commandée est marquée « En trop » et ne peut pas être ajoutée au stock.',
+  },
+  {
+    q: 'Où voir les transferts que j\'ai faits ?',
+    a: 'Dans Magasin, cliquez sur « Transférer » puis sur l\'onglet « Historique ». Il montre les transferts vers la boutique et entre dépôts, 20 à la fois (« Voir plus » pour les suivants).',
   },
   {
     q: 'Puis-je installer GesTrack sur mon téléphone ?',

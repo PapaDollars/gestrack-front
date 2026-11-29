@@ -16,6 +16,7 @@ import ModalApercuFournisseur from '@/pages/fournisseurs/modals/ModalApercuFourn
 import ModalCommandesEnCours from '@/pages/fournisseurs/modals/ModalCommandesEnCours';
 import ModalConfirmation from '@/components/common/ModalConfirmation';
 import AutocompleteFiltre from '@/components/common/AutocompleteFiltre';
+import BarreRechercheCollante, { STYLE_CARTE_SOUS_BARRE } from '@/components/common/BarreRechercheCollante';
 import { ROUTES } from '@/utils/url/frontend';
 import { useRetourPage, useDefilementRetour } from '@/hooks/useRetourPage';
 
@@ -28,6 +29,7 @@ const Fournisseurs = () => {
   // Retour en arrière (après avoir ouvert un fournisseur) : mêmes filtres, même position
   const { etatRestaure: r, memoriser } = useRetourPage('fournisseurs_liste');
   const zoneRef = useRef(null);
+  const carteFiltresRef = useRef(null); // mobile : bouton « Filtres » qui y ramène
   const [recherche, setRecherche]   = useState(r?.recherche ?? '');
   const [filtreTypeProduit, setFiltreTypeProduit] = useState(r?.filtreTypeProduit ?? '');
   const [filtreVille, setFiltreVille]             = useState(r?.filtreVille ?? '');
@@ -99,7 +101,9 @@ const Fournisseurs = () => {
     if (filtreVille && c.ville !== filtreVille) return false;
     const cmdsFourn = commandesDe(c.id);
     if (filtreTypeProduit && !cmdsFourn.some(cmd => cmd.categorie === filtreTypeProduit)) return false;
-    if (filtreStatut && !cmdsFourn.some(cmd => cmd.statut === filtreStatut)) return false;
+    // « Tout livré » : toutes ses commandes sont livrées (aucune en attente ni en cours)
+    if (filtreStatut === 'LIVREE' && (cmdsFourn.length === 0 || cmdsFourn.some(cmd => cmd.statut !== 'LIVREE'))) return false;
+    if (filtreStatut && filtreStatut !== 'LIVREE' && !cmdsFourn.some(cmd => cmd.statut === filtreStatut)) return false;
     return true;
   })
     // Fournisseurs avec des commandes en cours d'abord (le plus de commandes en cours en tête),
@@ -116,24 +120,30 @@ const Fournisseurs = () => {
 
   const filtreActif = recherche || filtreTypeProduit || filtreVille || filtreStatut;
 
+  const champRecherche = (
+    <div className="input-group">
+      <span className="input-group-text bg-body-secondary border-end-0">
+        <FontAwesomeIcon icon={faSearch} className="text-muted" style={{ fontSize: 'var(--txt-base)' }} />
+      </span>
+      <input className="form-control border-start-0" placeholder="Nom, téléphone, ville..."
+        value={recherche} onChange={e => setRecherche(e.target.value)} />
+      {recherche && (
+        <button className="btn btn-light border" onClick={() => setRecherche('')}>
+          <FontAwesomeIcon icon={faTimes} style={{ fontSize: 'var(--txt-sm)' }} />
+        </button>
+      )}
+    </div>
+  );
+  // Filtres actifs hors recherche : chiffre du bouton « Filtres » (mobile)
+  const nbFiltresActifs = (filtreTypeProduit ? 1 : 0) + (filtreVille ? 1 : 0) + (filtreStatut ? 1 : 0);
+
   const filtresJSX = contacts.length > 0 && (
-    <div className="card border-0 shadow-sm mb-3" style={{ borderRadius: 14 }}>
-      <div className="card-body p-3">
+    <div className={`card border-0 shadow-sm ${isMobile ? 'mb-3' : 'mb-0'}`} style={isMobile ? STYLE_CARTE_SOUS_BARRE : { borderRadius: 14 }}>
+      {/* Mobile : suite de la barre de recherche collée (même carte, sans coupure) */}
+      <div className={`card-body ${isMobile ? 'px-3 pb-3 pt-1' : 'p-3'}`}>
         <div className="row g-2 align-items-center">
-          <div className="col-12 col-md-3">
-            <div className="input-group">
-              <span className="input-group-text bg-body-secondary border-end-0">
-                <FontAwesomeIcon icon={faSearch} className="text-muted" style={{ fontSize: 'var(--txt-base)' }} />
-              </span>
-              <input className="form-control border-start-0" placeholder="Nom, téléphone, ville..."
-                value={recherche} onChange={e => setRecherche(e.target.value)} />
-              {recherche && (
-                <button className="btn btn-light border" onClick={() => setRecherche('')}>
-                  <FontAwesomeIcon icon={faTimes} style={{ fontSize: 'var(--txt-sm)' }} />
-                </button>
-              )}
-            </div>
-          </div>
+          {/* Recherche (mobile : sortie de la carte, collée en haut — voir BarreRechercheCollante) */}
+          {!isMobile && <div className="col-12 col-md-3">{champRecherche}</div>}
           <div className="col-6 col-md">
             <AutocompleteFiltre options={typesProduitsCommandes} value={filtreTypeProduit}
               onChange={setFiltreTypeProduit} placeholder="Types produits" />
@@ -219,8 +229,14 @@ const Fournisseurs = () => {
       )}
 
       {/* ── Zone scrollable ── */}
-      <div ref={zoneRef} style={{ flex: 1, overflowY: 'auto', overflowX: 'hidden', minHeight: 0 }}>
-        {isMobile && filtresJSX}
+      {/* Grand écran : la liste commence juste sous les filtres, les cartes disparaissent net dessous */}
+      <div ref={zoneRef} style={{ flex: 1, overflowY: 'auto', overflowX: 'hidden', minHeight: 0, paddingTop: isMobile ? 0 : '0.75rem' }}>
+        {isMobile && contacts.length > 0 && (<>
+          <BarreRechercheCollante nbFiltresActifs={nbFiltresActifs} zoneRef={zoneRef} cibleRef={carteFiltresRef}>
+            {champRecherche}
+          </BarreRechercheCollante>
+          <div ref={carteFiltresRef}>{filtresJSX}</div>
+        </>)}
 
         {filtres.length === 0 ? (
           <div className="text-center py-5 text-muted">
