@@ -23,10 +23,12 @@ export const adminAPI = {
   getStats:               ()            => api.get(EP.stats),
   getUtilisateurs:        ()            => api.get(EP.utilisateurs),
   getUtilisateur:         (uid)         => api.get(EP.utilisateur(uid)),
+  // Utilisation (lectures / écritures par jour, dépôts) et prix proposé du offre sur devis
+  getUtilisation:         (uid, du, au) => api.get(EP.utilisation(uid), { params: { ...(du && { du }), ...(au && { au }) } }),
   suspendre:              (uid)         => api.post(EP.suspendre(uid)),
   reactiver:              (uid)         => api.post(EP.reactiver(uid)),
   // Accès payant : action = 'approuver' | 'bloquer' | 'prolonger' (+ jours)
-  // extra : { jours } (prolonger) ou { plan, duree } (approuver en version Pro)
+  // extra : { jours } (prolonger) ou { plan, duree } (approuver en version Pro ; + maxDepots pour le offre sur devis SM)
   changerAcces:           (uid, action, extra = {}) => api.post(EP.acces(uid), { action, ...extra }),
   demarrerEssais:         ()            => api.post(EP.demarrerEssais),
   supprimer:              (uid)         => api.delete(EP.utilisateur(uid)),

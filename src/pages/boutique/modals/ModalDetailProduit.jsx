@@ -10,7 +10,7 @@ import { produitsAPI, estMisEnAttente } from '@/services/api';
 import { fmtDH } from '@/utils/pdf';
 import { afficherStockDetails } from '@/services/unites';
 import { toast } from 'react-toastify';
-import defaultProduit from '@/assets/img/defaultProduit.png';
+import { imageProduitParDefaut } from '@/utils/imageParDefaut'; // produit sans photo : nom de l'entreprise (forfait payant) ou GesTrack
 import ModalConfirmation from '@/components/common/ModalConfirmation';
 import { prixBarre } from '@/utils/promotions';
 
@@ -181,7 +181,7 @@ const ModalDetailProduit = ({ produit, api = produitsAPI, onFermer, onActualiser
                 <img src={produit.image} alt={produit.nom} className="rounded object-fit-cover flex-shrink-0"
                   style={{ width: 120, height: 120 }} />
               ) : (
-                <img src={defaultProduit} alt="produit" className="rounded object-fit-cover flex-shrink-0"
+                <img src={imageProduitParDefaut()} alt="produit" className="rounded object-fit-cover flex-shrink-0"
                   style={{ width: 120, height: 120 }} />
               )}
               <div className="flex-grow-1">

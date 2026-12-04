@@ -24,7 +24,7 @@ import ModalDetailProduit from '@/pages/boutique/modals/ModalDetailProduit';
 import ModalConfirmation from '@/components/common/ModalConfirmation';
 import AutocompleteFiltre from '@/components/common/AutocompleteFiltre';
 import BarreRechercheCollante, { STYLE_CARTE_SOUS_BARRE } from '@/components/common/BarreRechercheCollante';
-import defaultProduit from '@/assets/img/defaultProduit.png';
+import { imageProduitParDefaut } from '@/utils/imageParDefaut'; // produit sans photo : nom de l'entreprise (forfait payant) ou GesTrack
 import ModalTransfertGroupe from '@/pages/magasin/modals/ModalTransfertGroupe';
 import ModalTransfertDepot from '@/pages/magasin/modals/ModalTransfertDepot';
 import SelecteurDepot from '@/pages/magasin/components/SelecteurDepot';
@@ -482,7 +482,7 @@ const Magasin = () => {
                     <img draggable="false" src={produit.image} alt={produit.nom} className="card-img-top object-fit-cover"
                       style={{ aspectRatio: '3 / 2', height: 'auto', borderRadius: '14px 14px 0 0' }} />
                   ) : (
-                    <img draggable="false" src={defaultProduit} alt={produit.nom} className="card-img-top object-fit-cover"
+                    <img draggable="false" src={imageProduitParDefaut()} alt={produit.nom} className="card-img-top object-fit-cover"
                       style={{ aspectRatio: '3 / 2', height: 'auto', borderRadius: '14px 14px 0 0' }} />
                   )}
                   <span className="position-absolute bottom-0 start-0 m-1"

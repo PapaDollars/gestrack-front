@@ -10,8 +10,11 @@ import BackToTop, { BOTTOM_AU_DESSUS_BARRE } from '@/components/common/BackToTop
 import EcranChargement from '@/components/common/EcranChargement';
 import CarteProduit from '@/pages/public/boutique/components/CarteProduit';
 import useTitrePage from '@/hooks/useTitrePage';
+import useManifestVitrine from '@/hooks/useManifestVitrine';
+import { useImageParDefautPrete } from '@/utils/imageParDefaut';
 import LiensLegaux from '@/pages/public/components/LiensLegaux';
 import LogoBoutique from '@/pages/public/components/LogoBoutique';
+import BandeauInstallerBoutique from '@/pages/public/components/BandeauInstallerBoutique';
 import BarreNavigation from '@/pages/public/components/BarreNavigation';
 import VoletCategories from '@/pages/public/components/VoletCategories';
 import ModalMessage from '@/pages/public/catalogue/modals/ModalMessage';
@@ -64,6 +67,9 @@ const BoutiquePublique = () => {
     memoriserMarqueBoutique(slug, marque); // écran de chargement des prochaines ouvertures
   };
   useTitrePage(nomEntreprise ? `${nomEntreprise} — Boutique` : 'Boutique');
+  // Installation proposée au client : la boutique (forfait payant), jamais GesTrack
+  useImageParDefautPrete(); // logo de la boutique chargé → produits sans photo réaffichés
+  useManifestVitrine({ slug, page: 'boutique', marque: marqueLogo, pret: etat !== 'chargement' });
   const [produits, setProduits]         = useState([]);
   const [motDePasse, setMotDePasse]     = useState('');
   const [visible, setVisible]           = useState(false);
@@ -129,6 +135,14 @@ const BoutiquePublique = () => {
       setProduits(session.produits || []);
       setNomEntreprise(session.nomEntreprise || slug);
       setEtat('produits');
+      // Page désactivée (ou supprimée) depuis : la session gardée sur cet appareil est
+      // effacée tout de suite, pour que les prix ne restent pas visibles. 1 lecture.
+      vitrineAPI.getInfosBoutique(slug).catch((err) => {
+        if (err.response?.status !== 404) return; // hors ligne : on garde la session
+        try { localStorage.removeItem(cleSession(slug)); } catch { /* stockage indisponible */ }
+        setProduits([]);
+        setEtat('introuvable');
+      });
       return;
     }
     vitrineAPI.getInfosBoutique(slug)
@@ -236,6 +250,9 @@ const BoutiquePublique = () => {
   // sur cet appareil utilise le thème sombre ou « système » — on voit ce que voient les clients
   return (
     <div data-bs-theme="light" style={{ display: 'flex', flexDirection: 'column', height: '100vh', background: '#f8fafc' }}>
+
+      {/* ── Bandeau « Installer <boutique> » (forfait payant) ── */}
+      <BandeauInstallerBoutique slug={slug} marque={marqueLogo} />
 
       {/* ── En-tête fixe ── */}
       <div style={{ flexShrink: 0, background: 'linear-gradient(135deg, #0f2027, #203a43)', zIndex: 10 }}>

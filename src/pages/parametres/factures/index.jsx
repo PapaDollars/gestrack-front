@@ -14,7 +14,7 @@ const Factures = () => {
   const { parametres } = useParametres();
   // Valeurs enregistrées (référence pour activer le bouton Enregistrer)
   const initiales = useMemo(() => ({
-    conditionsVente: parametres.conditionsVente ?? CONDITIONS_VENTE_DEFAUT,
+    conditionsVente: parametres.conditionsVente ?? '', // vide par défaut : rien sur les factures
     conditionsVenteStyle: { ...STYLE_CONDITIONS_DEFAUT, ...(parametres.conditionsVenteStyle || {}) },
   }), [parametres]);
   const [form, setForm] = useState(initiales);

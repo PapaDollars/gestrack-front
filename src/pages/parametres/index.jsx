@@ -65,7 +65,7 @@ const Parametres = () => {
         </div>
       </div>
     ) : <SectionVitrine acces={acces} />,
-    'images':          <SectionImages />,
+    'images':          <SectionImages acces={acces} />,
     'export-clients':  <SectionExport vue="clients" />,
     'export-produits': <SectionExport vue="produits" />,
   };

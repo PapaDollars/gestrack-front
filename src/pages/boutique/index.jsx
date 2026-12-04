@@ -24,7 +24,7 @@ import ModalDetailProduit from '@/pages/boutique/modals/ModalDetailProduit';
 import ModalConfirmation from '@/components/common/ModalConfirmation';
 import AutocompleteFiltre from '@/components/common/AutocompleteFiltre';
 import BarreRechercheCollante, { STYLE_CARTE_SOUS_BARRE } from '@/components/common/BarreRechercheCollante';
-import defaultProduit from '@/assets/img/defaultProduit.png';
+import { imageProduitParDefaut } from '@/utils/imageParDefaut'; // produit sans photo : nom de l'entreprise (forfait payant) ou GesTrack
 import { categoriesAvecSoldes, dansCategorie, styleCategorie, iconeCategorie } from '@/utils/soldes';
 import BadgesProduit from '@/components/produits/BadgesProduit';
 import { prixBarre } from '@/utils/promotions';
@@ -416,7 +416,7 @@ const Produits = () => {
                       <img draggable="false" src={produit.image} alt={produit.nom} className="card-img-top object-fit-cover"
                         style={{ aspectRatio: '3 / 2', height: 'auto', borderRadius: '14px 14px 0 0' }} />
                     ) : (
-                      <img draggable="false" src={defaultProduit} alt={produit.nom} className="card-img-top object-fit-cover"
+                      <img draggable="false" src={imageProduitParDefaut()} alt={produit.nom} className="card-img-top object-fit-cover"
                         style={{ aspectRatio: '3 / 2', height: 'auto', borderRadius: '14px 14px 0 0' }} />
                     )}
                     {/* Grip (coin bas-gauche) */}

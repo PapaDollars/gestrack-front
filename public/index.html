@@ -94,7 +94,8 @@
       </div>
     </div>
     <!-- Pages vitrine d'une boutique au forfait payant (/catalogue/<slug>, /<slug>) : nom et
-         logo de l'entreprise à la place de GesTrack, gardés sur l'appareil lors d'une ouverture
+         logo de l'entreprise à la place de GesTrack, et installation de la boutique (pas de
+         GesTrack) proposée au client, gardés sur l'appareil lors d'une ouverture
          précédente (même logique que src/utils/marque.js). Ailleurs : toujours GesTrack. -->
     <script>
       (function () {
@@ -103,6 +104,14 @@
           var slug = s[0] === 'catalogue' ? s[1] : (s.length === 1 ? s[0] : null);
           if (!slug) return;
           var m = JSON.parse(localStorage.getItem('gestrack_marque_boutique_' + slug) || 'null');
+          // Installation proposée au client (voir src/hooks/useManifestVitrine.js) : la boutique
+          // si elle a son nom (forfait payant), jamais GesTrack sur un catalogue
+          var lienManifeste = document.querySelector('link[rel="manifest"]');
+          if (lienManifeste) {
+            if (m && m.nom) lienManifeste.setAttribute('href', '/api/manifest?slug=' + encodeURIComponent(slug)
+              + '&page=' + (s[0] === 'catalogue' ? 'catalogue' : 'boutique'));
+            else if (s[0] === 'catalogue') lienManifeste.parentNode.removeChild(lienManifeste);
+          }
           if (!m || !m.nom) return;
           var groupe = document.querySelector('.ed-groupe');
           groupe.querySelector('.ed-titre').textContent = m.nom;

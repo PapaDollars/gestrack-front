@@ -104,7 +104,7 @@ export const RUBRIQUES = [
     etapes: [
       'Cliquez sur « Nouveau produit » : photo, nom, catégorie, unité, prix de vente, prix d\'achat, stock de départ.',
       'Cliquez sur une carte produit pour ouvrir ses détails : Vendre (sortie de stock sans facture), Ajuster (corriger le stock après un comptage), Modifier, Supprimer, et l\'historique de tous les mouvements.',
-      '« Promotions » met plusieurs produits en Soldes ou en Vente Flash en une fois, avec l\'ancien prix barré.',
+      '« Promotions » met un ou plusieurs produits en Soldes ou en Vente Flash (ou les retire), avec l\'ancien prix barré. C\'est le seul endroit où se règlent les promotions.',
       '« Importer produit » reprend un produit qui existe déjà dans le Magasin.',
       '« Inventaire » lance un comptage de tout le stock ou de certaines catégories (voir la rubrique Inventaire).',
     ],
@@ -158,7 +158,7 @@ export const RUBRIQUES = [
       'Une commande fournisseur peut être livrée directement dans le dépôt de votre choix.',
     ],
     astuces: [
-      '5 dépôts au maximum, Dépôt principal compris.',
+      'Plan A.3 : un dépôt en plus du Dépôt principal (2 au total). Pour davantage de dépôts, demandez une offre sur devis (bandeau « Besoin de plus ? » de la page Tarifs).',
       'Le nom, le prix et la photo d\'un produit restent les mêmes dans tous les dépôts ; seul le stock change.',
       'Un dépôt qui contient encore du stock ne peut pas être archivé : transférez d\'abord son stock.',
       'L\'inventaire se fait dépôt par dépôt.',
@@ -221,6 +221,7 @@ export const RUBRIQUES = [
     ],
     astuces: [
       'Avec un forfait payant, le nom et le logo de votre entreprise s\'affichent sur l\'écran de chargement et en haut de vos pages.',
+      'Avec un forfait payant, vos clients peuvent aussi installer votre boutique sur leur téléphone, comme une application : icône avec votre logo et votre nom, qui ouvre directement votre catalogue. Un bandeau « Installer » apparaît en haut de votre catalogue : un appui suffit (sur iPhone, le bandeau explique comment faire).',
       'Les produits en Soldes et en Vente Flash apparaissent dans des rubriques à part, avec l\'ancien prix barré.',
     ],
   },
@@ -301,7 +302,7 @@ export const FAQ_ITEMS = [
   },
   {
     q: 'Pourquoi je ne peux pas mettre un produit en promotion depuis le Magasin ?',
-    a: 'Les promotions servent à vendre, et la vente se fait en boutique. Elles se gèrent donc depuis la Boutique (bouton « Promotions » ou fiche du produit). Le magasin affiche quand même les badges du même produit.',
+    a: 'Les promotions servent à vendre, et la vente se fait en boutique. Elles se gèrent donc depuis la Boutique, avec le bouton « Promotions ». Le magasin affiche quand même les badges du même produit.',
   },
   {
     q: 'Si je rachète un produit plus cher, que devient le prix d\'achat ?',

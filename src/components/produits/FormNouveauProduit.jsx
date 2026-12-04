@@ -7,6 +7,8 @@ import { toast } from 'react-toastify';
 import SelecteurTypesProduits from '@/components/common/SelecteurTypesProduits';
 import ModalRecadrageImage from '@/components/produits/ModalRecadrageImage';
 import ModalGalerieImages from '@/components/produits/ModalGalerieImages';
+import { useOutletContext } from 'react-router-dom';
+import { galerieAutorisee, MESSAGE_GALERIE, demanderPassagePro } from '@/utils/acces';
 import ChoixContenuBallo, { libelleBallo, PrefixeBallo } from '@/components/produits/ChoixContenuBallo';
 
 const UNITES_STD = ['ps', 'dz', 'paq', 'crt', 'sac', 'ballo'];
@@ -19,6 +21,7 @@ const FormNouveauProduit = ({
   estModification = false,
   labelQuantite = null, // override du libellé du champ quantité (ex: "Quantité commandée" pour une commande fournisseur)
 }) => {
+  const { acces } = useOutletContext() || {};
   const fileRef = useRef(null);
   const choixRef = useRef(null);
   const [fichierACadrer, setFichierACadrer] = useState(null);
@@ -113,7 +116,12 @@ const FormNouveauProduit = ({
               </button>
               <button type="button" className="btn d-flex align-items-center gap-2 w-100 rounded-0 border-top"
                 style={{ padding: '10px 14px', fontSize: 'var(--txt-sm)' }}
-                onClick={() => { setGalerieOuverte(true); setChoixOuvert(false); }}>
+                onClick={() => {
+                  setChoixOuvert(false);
+                  // Galerie : offre sur devis seulement — sinon, fenêtre qui la propose
+                  if (galerieAutorisee(acces)) setGalerieOuverte(true);
+                  else demanderPassagePro({ code: 'MODULE_PLAN', plan: acces?.planEffectif, message: MESSAGE_GALERIE });
+                }}>
                 <FontAwesomeIcon icon={faImages} style={{ width: 16, color: '#00d4aa' }} /> Galerie GesTrack
               </button>
             </div>

@@ -3,7 +3,7 @@ import React, { useRef, useState } from 'react';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faTimes, faSpinner, faSearch, faCheck, faChevronUp } from '@fortawesome/free-solid-svg-icons';
 import { toast } from 'react-toastify';
-import defaultProduit from '@/assets/img/defaultProduit.png';
+import { imageProduitParDefaut } from '@/utils/imageParDefaut'; // produit sans photo : nom de l'entreprise (forfait payant) ou GesTrack
 import ChoixContenuBallo, { libelleBallo, PrefixeBallo } from '@/components/produits/ChoixContenuBallo';
 
 const UNITES_STD = ['ps', 'dz', 'paq', 'crt', 'sac', 'ballo'];
@@ -184,7 +184,7 @@ const ModalProduitExistant = ({ produits, produitsActuels, api, onFermer, onSucc
                             style={{ width: 22, height: 22, background: est ? '#16a34a' : 'var(--bs-border-color)', transition: 'all 0.15s' }}>
                             {est && <FontAwesomeIcon icon={faCheck} className="text-white" style={{ fontSize: 11 }} />}
                           </div>
-                          <img src={p.image || defaultProduit} alt={p.nom}
+                          <img src={p.image || imageProduitParDefaut()} alt={p.nom}
                             style={{ width: 48, height: 48, objectFit: 'cover', borderRadius: 8, flexShrink: 0 }} />
                           <div className="flex-grow-1 min-w-0">
                             <div className="fw-semibold small text-truncate" style={{ color: 'var(--bs-body-color)' }}>{p.nom}</div>
@@ -261,7 +261,7 @@ const ModalProduitExistant = ({ produits, produitsActuels, api, onFermer, onSucc
                         {/* En-tête produit */}
                         <div className="d-flex align-items-center gap-3 mb-3 pb-2"
                           style={{ borderBottom: '1px solid #e2e8f0' }}>
-                          <img src={p.image || defaultProduit} alt={p.nom}
+                          <img src={p.image || imageProduitParDefaut()} alt={p.nom}
                             style={{ width: 40, height: 40, objectFit: 'cover', borderRadius: 8, flexShrink: 0 }} />
                           <div className="fw-semibold" style={{ color: 'var(--bs-body-color)' }}>{p.nom}</div>
                         </div>

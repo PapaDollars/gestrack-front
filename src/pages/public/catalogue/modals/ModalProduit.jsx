@@ -4,7 +4,7 @@ import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faTimes, faShareAlt } from '@fortawesome/free-solid-svg-icons';
 import { toast } from 'react-toastify';
 import { ROUTES, urlAbsolue } from '@/utils/url/frontend';
-import defaultProduit from '@/assets/img/defaultProduit.png';
+import { imageProduitParDefaut } from '@/utils/imageParDefaut'; // produit sans photo : nom de l'entreprise (forfait payant) ou GesTrack
 import { fmtPrix } from '@/pages/public/catalogue/utils';
 import { imageOptimisee } from '@/utils/images';
 import BadgesProduit from '@/components/produits/BadgesProduit';
@@ -40,7 +40,7 @@ const ModalProduit = ({ produit, slug, nomEntreprise, onFermer }) => {
         {/* Image grande */}
         <div style={{ position: 'relative' }}>
           <img
-            src={imageOptimisee(produit.image, 900) || defaultProduit}
+            src={imageOptimisee(produit.image, 900) || imageProduitParDefaut()}
             alt={produit.nom}
             style={{ width: '100%', height: 280, objectFit: 'cover', display: 'block' }} />
           <button

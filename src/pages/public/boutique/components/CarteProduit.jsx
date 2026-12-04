@@ -1,6 +1,6 @@
 // Page publique — boutique protégée par mot de passe (accessible via /[slug])
 import React from 'react';
-import defaultProduit from '@/assets/img/defaultProduit.png';
+import { imageProduitParDefaut } from '@/utils/imageParDefaut'; // produit sans photo : nom de l'entreprise (forfait payant) ou GesTrack
 import { imageOptimisee } from '@/utils/images';
 import BadgesProduit from '@/components/produits/BadgesProduit';
 import BadgeReduction from '@/components/produits/BadgeReduction';
@@ -15,7 +15,7 @@ const CarteProduit = ({ p }) => (
   <div className="col-6 col-md-4 col-lg-3">
     <div className="card border-0 shadow-sm h-100 d-flex flex-column" style={{ borderRadius: 14, overflow: 'hidden' }}>
       <div className="position-relative">
-        <img src={imageOptimisee(p.image, 500) || defaultProduit} alt={p.nom} loading="lazy" decoding="async"
+        <img src={imageOptimisee(p.image, 500) || imageProduitParDefaut()} alt={p.nom} loading="lazy" decoding="async"
           style={{ width: '100%', aspectRatio: '3 / 2', objectFit: 'cover', background: '#f0f4f8', display: 'block' }} />
         <BadgeReduction produit={p} surPhoto />
       </div>

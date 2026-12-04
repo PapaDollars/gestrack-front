@@ -10,7 +10,7 @@ const BadgeAcces = ({ u }) => {
   return (
     <span className="badge d-inline-flex align-items-center gap-1" style={{ background: st.bg, color: st.color, fontSize: 'var(--txt-xs)' }}>
       <FontAwesomeIcon icon={st.icon} />
-      {st.label}{u.statutAcces === 'actif' && u.plan ? ` ${u.plan}` : ''}{j !== null && (j > 0 ? ` · ${j} j` : ' · expiré')}
+      {st.label}{u.statutAcces === 'actif' && u.plan ? ` ${u.plan === 'SM' ? 'Sur devis' : u.plan}` : ''}{j !== null && (j > 0 ? ` · ${j} j` : ' · expiré')}
     </span>
   );
 };

@@ -1,7 +1,7 @@
 // Page publique — catalogue produits boutique (accessible sans connexion)
 import React from 'react';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import defaultProduit from '@/assets/img/defaultProduit.png';
+import { imageProduitParDefaut } from '@/utils/imageParDefaut'; // produit sans photo : nom de l'entreprise (forfait payant) ou GesTrack
 import { imageOptimisee } from '@/utils/images';
 
 // Animation du fond : bande de photos qui défile de la droite vers la gauche en continu
@@ -31,7 +31,7 @@ const CarteCollection = ({ titre, icone, images = [], onClick }) => {
         <div className="gt-bande-collection"
           style={{ animationDuration: `${duree}s`, filter: 'blur(1.5px) brightness(0.75)' }}>
           {[...liste, ...liste].map((img, i) => (
-            <img key={i} src={imageOptimisee(img, 400) || defaultProduit} alt="" loading="lazy" decoding="async"
+            <img key={i} src={imageOptimisee(img, 400) || imageProduitParDefaut()} alt="" loading="lazy" decoding="async"
               style={{ height: '100%', aspectRatio: '1 / 1', objectFit: 'cover', flexShrink: 0 }} />
           ))}
         </div>

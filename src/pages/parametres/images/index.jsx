@@ -1,7 +1,10 @@
 // Paramètres › Images : images produits importées
 import React, { useState, useEffect, useRef } from 'react';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faSpinner, faLock, faImages, faTrash, faUpload } from '@fortawesome/free-solid-svg-icons';
+import { faSpinner, faImages, faTrash, faUpload, faLock } from '@fortawesome/free-solid-svg-icons';
+import { Link } from 'react-router-dom';
+import { ROUTES } from '@/utils/url/frontend';
+import { galerieAutorisee } from '@/utils/acces';
 import { parametresAPI } from '@/services/api';
 import ModalConfirmation from '@/components/common/ModalConfirmation';
 import { toast } from 'react-toastify';
@@ -12,7 +15,10 @@ import { reduireImage } from '@/utils/images';
 // compte à l'import) — les images déjà présentes en boutique/magasin fonctionnent toujours
 // normalement, elles n'apparaissent simplement pas encore ici tant qu'elles ne sont pas
 // remplacées par un nouvel import.
-const SectionImages = () => {
+// Réservée à l'offre sur devis (utils/acces.js → galerieAutorisee) : sinon, une carte l'explique
+// et rien n'est chargé (aucune lecture).
+const SectionImages = ({ acces }) => {
+  const autorisee = galerieAutorisee(acces);
   const [images, setImages] = useState([]);
   // La galerie n'est chargée qu'à la demande (bouton « Afficher les images ») : évite un appel
   // Cloudinary à chaque ouverture de l'onglet
@@ -30,7 +36,7 @@ const SectionImages = () => {
     if (!afficher) return;
     let annule = false;
     const charger = (tentative = 0) => {
-      parametresAPI.getImages()
+      parametresAPI.getImages(true) // seulement les images inutilisées
         .then(({ data }) => {
           if (annule) return;
           setImages(data);
@@ -84,6 +90,22 @@ const SectionImages = () => {
     }
   };
 
+  if (acces && !autorisee) {
+    return (
+      <div className="card border-0 shadow-sm" style={{ borderRadius: 16 }}>
+        <div className="card-body p-4 text-center">
+          <FontAwesomeIcon icon={faLock} size="2x" className="mb-3" style={{ color: '#d97706' }} />
+          <h6 className="fw-bold" style={{ color: 'var(--bs-body-color)' }}>Galerie d'images : offre sur devis</h6>
+          <p className="text-muted small mb-3">
+            Importez des photos en une fois et réutilisez-les sur plusieurs produits. Cette fonction est réservée
+            à l'offre sur devis. Vous pouvez toujours ajouter une photo directement à chaque produit.
+          </p>
+          <Link to={ROUTES.tarifs} className="btn text-white" style={{ background: '#00d4aa', borderRadius: 10 }}>Demander l'offre sur devis</Link>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="row g-4">
       <div className="col-12">
@@ -105,10 +127,9 @@ const SectionImages = () => {
               Images produits importées
             </h6>
             <p className="text-muted small mb-4">
-              Les images encore utilisées sur une carte produit (boutique, magasin ou commande fournisseur)
-              sont protégées — seules celles qui ne servent plus peuvent être supprimées, directement sur Cloudinary.
-              Les images importées ici sont disponibles pour un produit sans être recadrées automatiquement — choisissez-les
-              directement dans la galerie au moment de créer ou modifier un produit.
+              Seules vos images qui ne servent à aucun produit ni commande sont listées ici : vous pouvez les
+              supprimer pour faire de la place. Les images importées ici sont disponibles pour un produit, sans être
+              recadrées automatiquement : choisissez-les dans la galerie au moment de créer ou modifier un produit.
             </p>
 
             {!afficher ? (
@@ -126,29 +147,21 @@ const SectionImages = () => {
                 <p className="text-muted small mt-2 mb-0">Chargement des images...</p>
               </div>
             ) : images.length === 0 ? (
-              <p className="text-muted text-center py-4 small">Aucune image importée pour l'instant.</p>
+              <p className="text-muted text-center py-4 small">Aucune image inutilisée : toutes vos images servent à un produit ou une commande.</p>
             ) : (
               <div className="row g-3">
                 {images.map(img => (
                   <div key={img.publicId} className="col-6 col-sm-4 col-lg-3 col-xl-2">
                     <div className="position-relative" style={{ borderRadius: 12, overflow: 'hidden', border: '1px solid var(--bs-border-color)' }}>
                       <img src={img.url} alt="" style={{ width: '100%', aspectRatio: '3 / 2', objectFit: 'cover', display: 'block' }} />
-                      {img.enUtilisation ? (
-                        <span className="badge position-absolute top-0 end-0 m-1"
-                          style={{ background: 'rgba(22,163,74,0.9)', color: '#fff', fontSize: 10 }}
-                          title="Encore utilisée par un produit ou une commande">
-                          <FontAwesomeIcon icon={faLock} className="me-1" style={{ fontSize: 9 }} />
-                          Utilisée
-                        </span>
-                      ) : (
-                        <button
-                          className="btn btn-sm position-absolute top-0 end-0 m-1 d-flex align-items-center justify-content-center"
-                          style={{ width: 26, height: 26, padding: 0, background: 'rgba(239,68,68,0.9)', color: '#fff', borderRadius: '50%', border: 'none' }}
-                          title="Supprimer cette image (Cloudinary)"
-                          onClick={() => setASupprimer(img)}>
-                          <FontAwesomeIcon icon={faTrash} style={{ fontSize: 11 }} />
-                        </button>
-                      )}
+                      {/* Image inutilisée : on peut la supprimer */}
+                      <button
+                        className="btn btn-sm position-absolute top-0 end-0 m-1 d-flex align-items-center justify-content-center"
+                        style={{ width: 26, height: 26, padding: 0, background: 'rgba(239,68,68,0.9)', color: '#fff', borderRadius: '50%', border: 'none' }}
+                        title="Supprimer cette image (Cloudinary)"
+                        onClick={() => setASupprimer(img)}>
+                        <FontAwesomeIcon icon={faTrash} style={{ fontSize: 11 }} />
+                      </button>
                     </div>
                     <div className="text-muted mt-1" style={{ fontSize: 11 }}>{formatTaille(img.tailleOctets)}</div>
                   </div>

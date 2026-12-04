@@ -194,7 +194,7 @@ const ModalValidation = ({ session, produits, onFermer, onValide, onRecompter, o
               // Fond gris clair et une carte blanche par produit : on distingue la liste de la fenêtre
               // et chaque produit des autres, même en faisant défiler longtemps
               <div className="d-flex flex-column gap-2 rounded-3 p-2"
-                style={{ background: 'var(--bs-secondary-bg)', maxHeight: '45vh', overflowY: 'auto', minHeight: 140, WebkitOverflowScrolling: 'touch' }}>
+                style={{ background: 'var(--bs-secondary-bg)', maxHeight: '45vh', overflowY: 'auto', minHeight: 232 /* au moins 3 produits visibles, même avec les valeurs par catégorie affichées */, WebkitOverflowScrolling: 'touch' }}>
                 {ecartsAffiches.length === 0 && (
                   <div className="small text-muted text-center py-3">
                     {filtreValidation === 'valides' ? 'Aucun produit validé pour le moment.' : filtreValidation === 'a_valider' ? 'Tous les écarts sont validés.' : 'Aucun produit ici.'}

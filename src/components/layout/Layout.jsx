@@ -8,7 +8,9 @@ import BarreMobile, { HAUTEUR_BARRE_MOBILE } from './BarreMobile';
 import { notificationsAPI, messagesAPI, profilAPI, dettesAPI, fournisseursAPI } from '@/services/api';
 import { EcranAccesBloque, BandeauEssai, BandeauLimite } from './AccesPayant';
 import ModalPasserPro from './ModalPasserPro';
-import { estModeLimite, pageAutoriseeGratuit, pageExcluePlan, EVT_PASSER_PRO } from '@/utils/acces';
+import { estModeLimite, pageAutoriseeGratuit, pageExcluePlan, EVT_PASSER_PRO, estForfaitPayant } from '@/utils/acces';
+import { useParametres } from '@/context/ParametresContext';
+import { definirMarqueImageParDefaut, useImageParDefautPrete } from '@/utils/imageParDefaut';
 import useIsMobile from '@/hooks/useIsMobile';
 import { ROUTES } from '@/utils/url/frontend';
 import BackToTop, { BOTTOM_AU_DESSUS_BARRE } from '@/components/common/BackToTop';
@@ -92,6 +94,14 @@ const Layout = () => {
     return () => window.removeEventListener('gestrack:acces-refuse', surRefus);
   }, []);
   const accesRefuse = acces && acces.autorise === false;
+  // Produits sans photo : image avec le logo et le nom de l'entreprise (forfait payant, nom
+  // configuré), sinon GesTrack. Défini ici, avant l'affichage des pages (utils/imageParDefaut.js).
+  const { parametres } = useParametres();
+  definirMarqueImageParDefaut(estForfaitPayant(acces) ? {
+    nom: (parametres.nomEntreprise || '').trim(), logo: parametres.logoEntreprise || null, forme: parametres.formeLogo,
+  } : null);
+  useEffect(() => () => definirMarqueImageParDefaut(null), []); // en quittant l'application (pages vitrine)
+  useImageParDefautPrete(); // logo chargé → pages réaffichées avec l'image complète
 
   useEffect(() => {
     const chargerNotifs = async () => {

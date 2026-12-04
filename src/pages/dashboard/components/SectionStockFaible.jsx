@@ -6,7 +6,7 @@ import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { afficherStockCarte } from '@/services/unites';
 import TuileVoirPlus from '@/pages/dashboard/components/TuileVoirPlus';
 import { imageOptimisee } from '@/utils/images';
-import defaultProduit from '@/assets/img/defaultProduit.png';
+import { imageProduitParDefaut } from '@/utils/imageParDefaut'; // produit sans photo : nom de l'entreprise (forfait payant) ou GesTrack
 
 const MAX_AFFICHES = 15; // + la tuile « Voir plus » = 15 cases
 const stockDe = (p) => p.stockEnPieces ?? p.quantiteStock ?? 0;
@@ -28,9 +28,9 @@ const SectionStockFaible = ({ titre, icone, produits, lien }) => (
             <div key={p.id} className="col-12 col-sm-6">
               <div className="d-flex align-items-center gap-2 p-2 rounded"
                 style={{ background: 'rgba(239,68,68,0.1)', fontSize: 'var(--txt-base)' }}>
-                <img src={imageOptimisee(p.image, 80) || defaultProduit} alt="" loading="lazy"
+                <img src={imageOptimisee(p.image, 80) || imageProduitParDefaut()} alt="" loading="lazy"
                   className="flex-shrink-0 rounded-2" style={{ width: 34, height: 34, objectFit: 'cover', background: 'var(--bs-secondary-bg)' }}
-                  onError={e => { e.target.src = defaultProduit; }} />
+                  onError={e => { e.target.src = imageProduitParDefaut(); }} />
                 <span className="fw-semibold text-truncate me-auto" style={{ color: '#991b1b' }}>{p.nom}</span>
                 <span className="badge bg-danger ms-1 flex-shrink-0">{afficherStockCarte(p)}</span>
               </div>

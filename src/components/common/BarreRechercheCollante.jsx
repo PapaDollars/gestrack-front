@@ -37,7 +37,7 @@ const BarreRechercheCollante = ({ children, nbFiltresActifs = 0, zoneRef, cibleR
   return (
     <div
       style={{
-        position: 'sticky', top: 0, zIndex: 4, paddingTop: 4, height: HAUTEUR_BARRE_RECHERCHE,
+        position: 'sticky', top: 0, zIndex: 4, paddingTop: 4, height: HAUTEUR_BARRE_RECHERCHE, flexShrink: 0,
         background: 'var(--bs-tertiary-bg)',
         // Couvre aussi la moindre bande au-dessus (arrondis de pixels au zoom)
         boxShadow: '0 -8px 0 var(--bs-tertiary-bg)',

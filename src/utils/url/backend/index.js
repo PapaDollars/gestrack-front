@@ -139,6 +139,7 @@ export const ENDPOINTS = {
     stats:            '/admin/stats',
     utilisateurs:     '/admin/utilisateurs',
     utilisateur:      (uid) => `/admin/utilisateurs/${uid}`,
+    utilisation:      (uid) => `/admin/utilisateurs/${uid}/utilisation`,
     suspendre:        (uid) => `/admin/utilisateurs/${uid}/suspendre`,
     reactiver:        (uid) => `/admin/utilisateurs/${uid}/reactiver`,
     acces:            (uid) => `/admin/utilisateurs/${uid}/acces`,

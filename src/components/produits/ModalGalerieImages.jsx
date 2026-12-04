@@ -1,6 +1,7 @@
 // Modal de sélection d'une image déjà importée dans la galerie (Paramètres → Images) —
 // alternative à l'import par l'explorateur de fichiers, pour réutiliser une photo sur
-// plusieurs produits sans la réimporter à chaque fois.
+// plusieurs produits sans la réimporter à chaque fois. Seulement les images qu'aucun produit
+// n'utilise encore (offre sur devis : voir utils/acces.js → galerieAutorisee).
 import React, { useEffect, useState } from 'react';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faTimes, faSpinner, faImages } from '@fortawesome/free-solid-svg-icons';
@@ -13,7 +14,7 @@ const ModalGalerieImages = ({ onChoisir, onFermer }) => {
 
   useEffect(() => {
     let annule = false;
-    parametresAPI.getImages()
+    parametresAPI.getImages(true) // images pas encore utilisées
       .then(({ data }) => { if (!annule) setImages(data); })
       .catch(() => { if (!annule) setErreur(true); })
       .finally(() => { if (!annule) setChargement(false); });

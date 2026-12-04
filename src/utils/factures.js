@@ -5,8 +5,8 @@
 export const resteAPayer = (facture) =>
   (facture?.detteId || facture?.avance > 0) ? (facture.resteADoit || 0) : 0;
 
-// Conditions de vente imprimées en bas des factures, par défaut (modifiables dans
-// Paramètres › Factures ; un texte vide n'affiche rien)
+// Conditions de vente proposées (bouton « Afficher le texte par défaut » de Paramètres ›
+// Factures). Rien n'est imprimé tant que le compte ne les a pas activées (texte vide).
 export const CONDITIONS_VENTE_DEFAUT = 'Les marchandises vendues ne sont ni reprises, ni échangées, ni remboursées.\n'
   + 'Merci de vérifier vos articles avant de quitter la boutique.';
 

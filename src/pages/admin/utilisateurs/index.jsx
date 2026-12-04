@@ -10,6 +10,7 @@ import { toast } from 'react-toastify';
 import { FILTRES_ACCES } from '@/pages/admin/utilisateurs/constants';
 import BadgeAcces from '@/pages/admin/utilisateurs/components/BadgeAcces';
 import ModalActiverCompte from '@/pages/admin/utilisateurs/modals/ModalActiverCompte';
+import UtilisationCompte from '@/pages/admin/utilisateurs/components/UtilisationCompte';
 import { EMAIL_ADMIN } from '@/utils/url/frontend';
 
 
@@ -50,7 +51,9 @@ const AdminUtilisateurs = () => {
       setUtilisateurs(prev => prev.map(x => x.uid === u.uid
         ? { ...x, statutAcces: data.statutAcces, dateLimiteAcces: data.dateLimiteAcces, plan: data.plan, dureePlan: data.dureePlan } : x));
       const messages = {
-        approuver: `Version Pro activée (plan ${extra.plan})`, essai: 'Essai de 30 jours activé',
+        approuver: extra.plan === 'SM'
+          ? `Offre sur devis activée (${extra.maxDepots} dépôt(s))${data.fraisDepots?.prix ? ` — frais de dépôts à encaisser : ${new Intl.NumberFormat('fr-FR').format(data.fraisDepots.prix)} FCFA` : ''}`
+          : `Version Pro activée (plan ${extra.plan})`, essai: 'Essai de 30 jours activé',
         limite: 'Version gratuite limitée activée', bloquer: 'Accès bloqué', prolonger: `Essai prolongé de ${extra.jours} jours`,
       };
       toast.success(`${messages[type] || 'Accès mis à jour'}${data.emailEnvoye ? ' — e-mail envoyé à l\'utilisateur' : ''}`);
@@ -264,6 +267,8 @@ const AdminUtilisateurs = () => {
                         <div className="text-muted mt-1" style={{ fontSize: 'var(--txt-sm)' }}>
                           Dernière connexion : {fmt(detailData.lastSignIn)}
                         </div>
+                        {/* Lectures, écritures, dépôts et prix proposé (offre sur devis) */}
+                        <UtilisationCompte key={u.uid} uid={u.uid} email={u.email} />
                       </div>
 
                       {/* Actions */}

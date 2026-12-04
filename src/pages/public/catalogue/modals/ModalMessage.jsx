@@ -5,7 +5,7 @@ import { faSpinner, faTimes, faCheckCircle } from '@fortawesome/free-solid-svg-i
 import { faWhatsapp } from '@fortawesome/free-brands-svg-icons';
 import { toast } from 'react-toastify';
 import { vitrineAPI, estMisEnAttente } from '@/services/api';
-import defaultProduit from '@/assets/img/defaultProduit.png';
+import { imageProduitParDefaut } from '@/utils/imageParDefaut'; // produit sans photo : nom de l'entreprise (forfait payant) ou GesTrack
 
 // ── Modal message — réservation d'un produit (ctx.produit) ou contact général (ctx.general) ──
 // N'envoie jamais de vrai message WhatsApp : le style reprend juste l'affordance reconnaissable
@@ -88,7 +88,7 @@ const ModalMessage = ({ ctx, slug, onFermer }) => {
                 style={{ position: 'absolute', left: '-9999px', width: 1, height: 1, opacity: 0 }} />
               {produit && (
                 <div className="d-flex align-items-center gap-2 mb-3 p-2 rounded-3" style={{ background: '#f8fafc' }}>
-                  <img src={produit.image || defaultProduit} alt=""
+                  <img src={produit.image || imageProduitParDefaut()} alt=""
                     style={{ width: 36, height: 36, objectFit: 'cover', borderRadius: 8 }} />
                   <span className="small fw-semibold" style={{ color: '#1e293b' }}>{produit.nom}</span>
                 </div>

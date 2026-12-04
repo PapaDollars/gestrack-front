@@ -1,13 +1,14 @@
 // Inventaire — écran de comptage d'un lieu (Boutique ou Magasin), versions Pro.
 // Une session est lancée depuis la page Boutique / Magasin (ModalLancerInventaire) ; ici on
 // compte produit par produit, puis on valide les écarts (ModalValidation).
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Navigate, useNavigate, useOutletContext, useParams, useSearchParams } from 'react-router-dom';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import {
   faArrowLeft, faQrcode, faClockRotateLeft, faSpinner, faRotate,
-  faClipboardCheck, faTags, faTrash, faSearch, faTimes, faUser,
+  faClipboardCheck, faTags, faTrash, faSearch, faTimes, faUser, faScaleUnbalanced, faCheckSquare,
 } from '@fortawesome/free-solid-svg-icons';
+import { BOTTOM_AU_DESSUS_BARRE } from '@/components/common/BackToTop';
 import { toast } from 'react-toastify';
 import { inventairesAPI, produitsAPI, magasinAPI } from '@/services/api';
 import { ROUTES } from '@/utils/url/frontend';
@@ -15,6 +16,7 @@ import { moduleExclu, demanderPassagePro, estModeLimite } from '@/utils/acces';
 import { imprimerEtiquettesQR } from '@/utils/pdfTemplates';
 import useTitrePage from '@/hooks/useTitrePage';
 import useIsMobile from '@/hooks/useIsMobile';
+import BarreRechercheCollante, { STYLE_CARTE_SOUS_BARRE } from '@/components/common/BarreRechercheCollante';
 import useDepots, { nomDepot } from '@/hooks/useDepots';
 import ModalConfirmation from '@/components/common/ModalConfirmation';
 import LigneInventaire from '@/pages/inventaire/components/LigneInventaire';
@@ -35,6 +37,10 @@ const FILTRES = [
   { cle: 'tous',      libelle: 'Tous' },
 ];
 
+// Mobile : espace que le layout parent laisse sous la page, au-dessus de la barre de navigation
+// (à ajuster : voir le « padding-bottom » du parent dans les DevTools, environ 16 px)
+const ECART_BAS_MOBILE = 16;
+
 const Inventaire = () => {
   const { lieu } = useParams();
   // Magasin à plusieurs dépôts (plan A.3) : dépôt inventorié dans l'adresse (?depot=…)
@@ -43,6 +49,9 @@ const Inventaire = () => {
   const navigate = useNavigate();
   // Mobile : à partir de la recherche, les filtres défilent avec la liste
   const isMobile = useIsMobile();
+  const zoneListeRef = useRef(null);     // liste qui défile (mobile : barre « Qui compte ? » collée)
+  const carteFiltresRef = useRef(null);  // mobile : carte des filtres, où ramène le bouton « Filtres »
+  const [filtresEnVue, setFiltresEnVue] = useState(true); // mobile : bouton flottant « Écarts » sinon
   const { acces } = useOutletContext() || {};
   const lieuValide = !!LIEUX[lieu];
   const pageRetour = lieu === 'magasin' ? ROUTES.magasin : ROUTES.boutique;
@@ -209,114 +218,141 @@ const Inventaire = () => {
     }
   };
 
+  // Mobile : la carte des filtres (avec « Écarts et validations ») est-elle à l'écran ?
+  useEffect(() => {
+    const zone = zoneListeRef.current; const carte = carteFiltresRef.current;
+    if (!isMobile || !zone || !carte || typeof IntersectionObserver === 'undefined') return undefined;
+    const obs = new IntersectionObserver(([e]) => setFiltresEnVue(e.isIntersecting), { root: zone });
+    obs.observe(carte);
+    return () => obs.disconnect();
+  }, [isMobile, session?.id]); // eslint-disable-line
+
   if (!lieuValide) return <Navigate to={ROUTES.dashboard} replace />;
   // Plan sans le Magasin (A.1) : pas d'inventaire du Magasin
   if (lieu === 'magasin' && moduleExclu(acces, 'magasin')) return <Navigate to={ROUTES.boutique} replace />;
 
+  // Bouton rond de l'en-tête (retour) : plus petit sur mobile
   const boutonEntete = (icone, label, onClick, extra = {}) => (
     <button type="button" aria-label={label} title={label} onClick={onClick} {...extra}
       className="btn d-flex align-items-center justify-content-center flex-shrink-0"
-      style={{ width: 42, height: 42, borderRadius: 12, background: 'rgba(255,255,255,0.10)', color: '#fff' }}>
+      style={{ width: isMobile ? 34 : 42, height: isMobile ? 34 : 42, borderRadius: 12, background: 'rgba(255,255,255,0.10)', color: '#fff' }}>
       <FontAwesomeIcon icon={icone} />
     </button>
   );
+
+  // Actions de l'en-tête (Boutique et Magasin : même page). Grand écran : nom complet, sur la
+  // ligne du titre. Mobile : 2e ligne, boutons de même largeur avec un nom court et une taille réduite.
+  const boutonAction = (icone, court, long, onClick, style, extra = {}) => (
+    <button type="button" onClick={onClick} aria-label={long} title={long} {...extra}
+      className={`btn btn-sm d-flex align-items-center justify-content-center gap-${isMobile ? 1 : 2} text-nowrap ${isMobile ? 'flex-fill px-1' : 'flex-shrink-0'}`}
+      style={{ borderRadius: 10, minHeight: isMobile ? 32 : 40, ...(isMobile ? { fontSize: 11, flexBasis: 0 } : {}), ...style }}>
+      {icone}{isMobile ? court : long}
+    </button>
+  );
+  const actionsEntete = (
+    <div className="d-flex gap-2">
+      {session && boutonAction(<FontAwesomeIcon icon={faQrcode} />, 'Scanner', 'Scanner', () => setModal('scanner'),
+        { background: '#00d4aa', color: '#0f2027', fontWeight: 600 })}
+      {boutonAction(<FontAwesomeIcon icon={etiquettes ? faSpinner : faTags} spin={etiquettes} />, 'Étiquettes', 'Étiquettes QR', imprimerEtiquettes,
+        { background: 'rgba(255,255,255,0.12)', color: '#fff' }, { disabled: etiquettes })}
+      {boutonAction(<FontAwesomeIcon icon={faClockRotateLeft} />, 'Passés', 'Inventaires passés', () => setModal('historique'),
+        { background: 'rgba(255,255,255,0.12)', color: '#fff' })}
+      {session && boutonAction(<FontAwesomeIcon icon={faTrash} />, 'Annuler', "Annuler l'inventaire", () => setModal('annuler'),
+        { background: 'rgba(239,68,68,0.18)', color: '#fecaca' })}
+    </div>
+  );
+
+  // Plusieurs personnes peuvent compter : le prénom est noté sur chaque produit compté
+  const champCompteur = (
+    <div title="Facultatif : votre prénom est noté sur chaque produit que vous comptez (utile quand plusieurs personnes comptent)">
+      <AutocompleteFiltre saisieLibre icone={faUser} options={prenomsInventaire} value={compteur} onChange={changerCompteur}
+        onSupprimerOption={supprimerPrenom}
+        placeholder="Qui compte ? (prénom)" ariaLabel="Qui compte ? Votre prénom, noté sur chaque produit compté" maxLength={40} />
+    </div>
+  );
+  // Filtres actifs (bouton « Filtres » de la barre collée, mobile)
+  const nbFiltresActifs = (recherche ? 1 : 0) + (categorie ? 1 : 0);
 
   // Recherche, catégorie, « Qui compte ? », Actualiser et Écarts : fixes sur grand écran,
   // dans la zone qui défile sur mobile
   const champsFiltres = (
     <>
-            {/* Recherche, catégorie et « Qui compte ? » (passent dessous sur petit écran) */}
-            <div className="d-flex gap-2 align-items-start flex-wrap flex-md-nowrap" style={{ flex: '1 1 460px', minWidth: 0 }}>
-              <div className="input-group" style={{ flex: '2 1 260px', minWidth: 0 }}>
-                <span className="input-group-text bg-body-secondary border-end-0"><FontAwesomeIcon icon={faSearch} className="text-muted" /></span>
-                <input type="text" className="form-control border-start-0" placeholder="Rechercher un produit…"
-                  value={recherche} onChange={(e) => setRecherche(e.target.value)} />
-                {recherche && (
-                  <button type="button" className="btn btn-light border" aria-label="Effacer la recherche" onClick={() => setRecherche('')}>
-                    <FontAwesomeIcon icon={faTimes} />
-                  </button>
-                )}
-              </div>
-              {categories.length > 0 && (
-                <div style={{ flex: '1 1 160px', minWidth: 0 }}>
-                  <AutocompleteFiltre options={categories} value={categorie} onChange={setCategorie}
-                    placeholder="Catégories" styleOption={styleCategorie} iconeOption={iconeCategorie} />
-                </div>
-              )}
-              {/* Plusieurs personnes peuvent compter : le prénom est noté sur chaque produit compté */}
-              <div style={{ flex: '1 1 160px', minWidth: 0 }}
-                title="Facultatif : votre prénom est noté sur chaque produit que vous comptez (utile quand plusieurs personnes comptent)">
-                <AutocompleteFiltre saisieLibre icone={faUser} options={prenomsInventaire} value={compteur} onChange={changerCompteur}
-                  onSupprimerOption={supprimerPrenom}
-                  placeholder="Qui compte ? (prénom)" ariaLabel="Qui compte ? Votre prénom, noté sur chaque produit compté" maxLength={40} />
-              </div>
-            </div>
-            {/* Actualiser (comptages des autres téléphones) et écarts / validation */}
-            <div className="d-flex gap-2 flex-shrink-0 ms-auto">
-              <button type="button" className="btn btn-light btn-sm d-flex align-items-center gap-1" style={{ minHeight: 38 }}
-                onClick={chargerSession} title="Voir les comptages faits sur les autres téléphones">
-                <FontAwesomeIcon icon={faRotate} /> Actualiser
-              </button>
-              <button type="button" className="btn btn-sm text-white fw-semibold" style={{ background: '#ea580c', minHeight: 38 }}
-                onClick={() => setModal('validation')}>
-                Écarts et validations ({totaux.ecarts})
-              </button>
-            </div>
+      {/* Recherche, catégorie et « Qui compte ? » (passent dessous sur petit écran) */}
+      <div className="d-flex gap-2 align-items-start flex-wrap flex-md-nowrap" style={{ flex: '1 1 460px', minWidth: 0 }}>
+        <div className="input-group" style={{ flex: '2 1 260px', minWidth: 0 }}>
+          <span className="input-group-text bg-body-secondary border-end-0"><FontAwesomeIcon icon={faSearch} className="text-muted" /></span>
+          <input type="text" className="form-control border-start-0" placeholder="Rechercher un produit…"
+            value={recherche} onChange={(e) => setRecherche(e.target.value)} />
+          {recherche && (
+            <button type="button" className="btn btn-light border" aria-label="Effacer la recherche" onClick={() => setRecherche('')}>
+              <FontAwesomeIcon icon={faTimes} />
+            </button>
+          )}
+        </div>
+        {categories.length > 0 && (
+          <div style={{ flex: '1 1 160px', minWidth: 0 }}>
+            <AutocompleteFiltre options={categories} value={categorie} onChange={setCategorie}
+              placeholder="Catégories" styleOption={styleCategorie} iconeOption={iconeCategorie} />
+          </div>
+        )}
+        {/* « Qui compte ? » — mobile : sorti d'ici, collé en haut de la liste (voir plus bas) */}
+        {!isMobile && <div style={{ flex: '1 1 160px', minWidth: 0 }}>{champCompteur}</div>}
+      </div>
+      {/* Actualiser (comptages des autres téléphones) et écarts / validation */}
+      <div className="d-flex gap-2 flex-shrink-0 ms-auto">
+        <button type="button" className="btn btn-light btn-sm d-flex align-items-center gap-1"
+          style={{ minHeight: isMobile ? 32 : 38, fontSize: isMobile ? 12 : undefined }}
+          onClick={chargerSession} title="Voir les comptages faits sur les autres téléphones">
+          <FontAwesomeIcon icon={faRotate} /> Actualiser
+        </button>
+        <button type="button" className="btn btn-sm text-white fw-semibold"
+          style={{ background: '#ea580c', minHeight: isMobile ? 32 : 38, fontSize: isMobile ? 12 : undefined }}
+          onClick={() => setModal('validation')}>
+          Écarts et validations ({totaux.ecarts})
+        </button>
+      </div>
     </>
   );
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', height: '100%', overflow: 'hidden' }}>
-      {/* ── En-tête : titre, progression ── */}
-      <div className="flex-shrink-0 rounded-4 p-3 mb-3" style={{ background: '#0f2027', color: '#fff' }}>
+    <div style={{
+      display: 'flex', flexDirection: 'column', overflow: 'hidden',
+      // Mobile : la page descend jusqu'à la barre de navigation (rattrape la marge du parent)
+      height: isMobile ? `calc(100% + ${ECART_BAS_MOBILE}px)` : '100%',
+    }}>
+      {/* ── En-tête : titre, progression (compact sur mobile pour laisser de la place à la liste) ── */}
+      <div className={`flex-shrink-0 rounded-4 ${isMobile ? 'p-2 mb-2' : 'p-3 mb-3'}`} style={{ background: '#0f2027', color: '#fff' }}>
         <div className="d-flex align-items-center gap-2">
           {boutonEntete(faArrowLeft, 'Retour', () => navigate(pageRetour))}
           <div className="flex-grow-1 min-w-0">
-            <div className="fw-bold text-truncate" style={{ fontSize: 17 }}>
+            {/* Titre plus petit sur mobile */}
+            <div className="fw-bold text-truncate" style={{ fontSize: isMobile ? 14 : 17 }}>
               {session ? session.nom : `Inventaire ${libelleLieu}`}
             </div>
-            <div className="small text-truncate" style={{ color: '#a7f3d0' }}>
+            <div className="small text-truncate" style={{ color: '#a7f3d0', fontSize: isMobile ? 11 : undefined }}>
               {session ? `${libelleLieu} · lancé le ${dateHeure(session.createdAt)}` : libelleLieu}
             </div>
           </div>
-        </div>
 
-        {/* Actions, avec leur nom (plus de menu caché) */}
-        <div className="d-flex gap-2 mt-3 overflow-auto pb-1" style={{ scrollbarWidth: 'none' }}>
-          {session && (
-            <button type="button" className="btn btn-sm d-flex align-items-center gap-2 flex-shrink-0 fw-semibold"
-              style={{ background: '#00d4aa', color: '#0f2027', borderRadius: 10, minHeight: 40 }} onClick={() => setModal('scanner')}>
-              <FontAwesomeIcon icon={faQrcode} /> Scanner
-            </button>
-          )}
-          <button type="button" className="btn btn-sm d-flex align-items-center gap-2 flex-shrink-0"
-            style={{ background: 'rgba(255,255,255,0.12)', color: '#fff', borderRadius: 10, minHeight: 40 }}
-            disabled={etiquettes} onClick={imprimerEtiquettes} title="Planche d'étiquettes à imprimer et coller sur les rayons">
-            <FontAwesomeIcon icon={etiquettes ? faSpinner : faTags} spin={etiquettes} /> Étiquettes QR
-          </button>
-          <button type="button" className="btn btn-sm d-flex align-items-center gap-2 flex-shrink-0"
-            style={{ background: 'rgba(255,255,255,0.12)', color: '#fff', borderRadius: 10, minHeight: 40 }} onClick={() => setModal('historique')}>
-            <FontAwesomeIcon icon={faClockRotateLeft} /> Inventaires passés
-          </button>
-          {session && (
-            <button type="button" className="btn btn-sm d-flex align-items-center gap-2 flex-shrink-0 ms-auto"
-              style={{ background: 'rgba(239,68,68,0.18)', color: '#fecaca', borderRadius: 10, minHeight: 40 }} onClick={() => setModal('annuler')}>
-              <FontAwesomeIcon icon={faTrash} /> Annuler l'inventaire
-            </button>
-          )}
+          {/* Grand écran : actions sur la ligne du titre */}
+          {!isMobile && actionsEntete}
         </div>
+        {/* Mobile : actions sur une 2e ligne (le titre garde toute la largeur), marge réduite */}
+        {isMobile && <div className="mt-2">{actionsEntete}</div>}
 
         {session && (
-          <div className="mt-3 d-flex flex-column gap-2">
-            <div className="d-flex justify-content-between small">
+          <div className={`${isMobile ? 'mt-2 gap-1' : 'mt-3 gap-2'} d-flex flex-column`}>
+            <div className="d-flex justify-content-between small" style={isMobile ? { fontSize: 12 } : undefined}>
               <span><strong>{totaux.faits}</strong> / {totaux.total} comptés</span>
               <strong style={{ color: '#00d4aa' }}>{totaux.pourcentage} %</strong>
             </div>
-            <div style={{ height: 8, borderRadius: 8, background: 'rgba(255,255,255,0.15)', overflow: 'hidden' }}
+            <div style={{ height: isMobile ? 6 : 8, borderRadius: 8, background: 'rgba(255,255,255,0.15)', overflow: 'hidden' }}
               role="progressbar" aria-valuenow={totaux.pourcentage} aria-valuemin={0} aria-valuemax={100} aria-label="Progression de l'inventaire">
               <div style={{ width: `${totaux.pourcentage}%`, height: '100%', borderRadius: 8, background: '#00d4aa', transition: 'width .3s' }} />
             </div>
-            <div className="d-flex flex-wrap gap-3 small" style={{ color: '#cbd5e1' }}>
+            {/* Statistiques : texte et espacement réduits sur mobile */}
+            <div className={`d-flex flex-wrap small ${isMobile ? 'gap-2' : 'gap-3'}`}
+              style={{ color: '#cbd5e1', fontSize: isMobile ? 11 : undefined }}>
               <span><span style={{ color: '#4ade80' }}>●</span> {totaux.conformes} conformes</span>
               <span><span style={{ color: '#fb923c' }}>●</span> {totaux.ecarts} écarts</span>
               <span><span style={{ color: '#94a3b8' }}>●</span> {totaux.ignores} ignorés</span>
@@ -346,41 +382,46 @@ const Inventaire = () => {
               tout défile avec la liste. */}
           <div className="flex-shrink-0 d-flex flex-column gap-2 mb-2">
             <div className="d-flex gap-2 align-items-center flex-wrap">
-            <div className="d-flex gap-2 overflow-auto flex-shrink-0" style={{ scrollbarWidth: 'none', maxWidth: '100%' }}>
-              {FILTRES.map(f => (
-                <button type="button" key={f.cle} onClick={() => setFiltre(f.cle)} aria-pressed={filtre === f.cle}
-                  className="btn btn-sm rounded-pill flex-shrink-0 fw-semibold"
-                  style={filtre === f.cle
-                    ? { background: '#0f2027', color: '#fff', minHeight: 38 }
-                    : { background: 'var(--bs-body-bg)', color: 'var(--bs-body-color)', border: '1px solid var(--bs-border-color)', minHeight: 38 }}>
-                  {f.libelle} · {nbFiltre(f.cle)}
-                </button>
-              ))}
+              <div className="d-flex gap-2 overflow-auto flex-shrink-0" style={{ scrollbarWidth: 'none', maxWidth: '100%' }}>
+                {FILTRES.map(f => (
+                  <button type="button" key={f.cle} onClick={() => setFiltre(f.cle)} aria-pressed={filtre === f.cle}
+                    className="btn btn-sm rounded-pill flex-shrink-0 fw-semibold"
+                    style={filtre === f.cle
+                      ? { background: '#0f2027', color: '#fff', minHeight: isMobile ? 30 : 38, fontSize: isMobile ? 12 : undefined }
+                      : { background: 'var(--bs-body-bg)', color: 'var(--bs-body-color)', border: '1px solid var(--bs-border-color)', minHeight: isMobile ? 30 : 38, fontSize: isMobile ? 12 : undefined }}>
+                    {f.libelle} · {nbFiltre(f.cle)}
+                  </button>
+                ))}
+              </div>
+              {!isMobile && champsFiltres}
             </div>
-{!isMobile && (
-              <>
-            {champsFiltres}
-              </>
-            )}
-            </div>
-            {!isMobile && (
-              <>
-            {compteur.trim() && (
+            {!isMobile && compteur.trim() && (
               <div className="small text-muted d-none d-md-block">
                 Les produits que vous comptez à partir de maintenant, sur ce téléphone, porteront « par {compteur.trim()} ».
               </div>
             )}
-              </>
-            )}
           </div>
 
           {/* ── Liste des produits (et, sur mobile, les champs de filtre au-dessus) ── */}
-          <div style={{ flex: 1, overflowY: 'auto', minHeight: 0, overflowAnchor: 'none' }} className="d-flex flex-column gap-2 pb-2">
-            {isMobile && (
-              <div className="d-flex gap-2 align-items-center flex-wrap mb-1">
-            {champsFiltres}
+          <div ref={zoneListeRef}
+            style={{
+              flex: 1, overflowY: 'auto', minHeight: 0, overflowAnchor: 'none',
+              // Mobile : la dernière carte peut remonter au-dessus de l'espace rattrapé
+              paddingBottom: isMobile ? ECART_BAS_MOBILE + 8 : undefined,
+            }}
+            className={`d-flex flex-column gap-2 ${isMobile ? '' : 'pb-2'}`}>
+            {/* Mobile : « Qui compte ? » reste en vue (collé en haut) ; le bouton « Filtres »
+                apparaît en défilant et ramène à la recherche, la catégorie, Actualiser et Écarts */}
+            {isMobile && (<>
+              <BarreRechercheCollante nbFiltresActifs={nbFiltresActifs} zoneRef={zoneListeRef} cibleRef={carteFiltresRef}>
+                {champCompteur}
+              </BarreRechercheCollante>
+              <div ref={carteFiltresRef} className="card border-0 shadow-sm mb-1 flex-shrink-0" style={{ ...STYLE_CARTE_SOUS_BARRE, marginTop: -8 }}>
+                <div className="card-body px-3 pb-3 pt-1 d-flex gap-2 align-items-center flex-wrap">
+                  {champsFiltres}
+                </div>
               </div>
-            )}
+            </>)}
             {visibles.length === 0 ? (
               <div className="text-center text-muted py-5">
                 {filtre === 'a_compter' && !recherche ? 'Tous les produits sont comptés. Vous pouvez valider l’inventaire.' : 'Aucun produit ici.'}
@@ -400,8 +441,31 @@ const Inventaire = () => {
               />
             ))}
           </div>
-
         </>
+      )}
+
+      {/* Mobile : accès direct aux écarts quand le bouton « Écarts et validations » est hors écran.
+          Languette verticale collée au bord droit, juste au-dessus de « Retour en haut ».
+          Le texte se lit de bas en haut, l'icône est en haut de la languette */}
+      {isMobile && session && !filtresEnVue && !modal && (
+        <button type="button" onClick={() => setModal('validation')}
+          className="btn text-white fw-semibold d-flex align-items-center gap-2 shadow"
+          aria-label={`Écarts et validations (${totaux.ecarts})`}
+          style={{
+            position: 'fixed', right: 0, bottom: BOTTOM_AU_DESSUS_BARRE + 50 + 50, zIndex: 1040,
+            background: '#ea580c',
+            // Languette arrondie uniquement à gauche, collée au bord de l'écran
+            borderRadius: '12px 0 0 12px',
+            padding: '12px 6px', fontSize: 12,
+            // Texte écrit à la verticale
+            writingMode: 'vertical-rl',
+            // Rotation de 180° : lecture de bas en haut (le « v » en bas, le « n » en haut)
+            transform: 'rotate(180deg)',
+          }}>
+          <span>validation</span>
+          {/* Placée après le texte : avec la rotation de 180°, l'icône se retrouve tout en haut */}
+          <FontAwesomeIcon icon={faCheckSquare} style={{ transform: 'rotate(180deg)' }} />
+        </button>
       )}
 
       {modal === 'lancer' && (

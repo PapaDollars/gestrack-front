@@ -29,8 +29,10 @@ const SectionVitrine = ({ acces }) => {
     modeleReponseGeneral: parametres.modeleReponseGeneral || MODELE_GENERAL_DEFAUT,
     motDePasseVitrine: '',
     catalogueActif:    parametres.catalogueActif || false,
+    // Page avec mot de passe : active sauf si désactivée (le mot de passe est gardé)
+    boutiqueProtegeeActive: parametres.boutiqueProtegeeActive !== false,
   }), [parametres.nomEntreprise, parametres.adresseBoutique, parametres.modeleReponseProduit,
-    parametres.modeleReponseGeneral, parametres.catalogueActif]);
+    parametres.modeleReponseGeneral, parametres.catalogueActif, parametres.boutiqueProtegeeActive]);
   const [formV, setFormV] = useState(initialesV);
   const vitrineModifiee = JSON.stringify(formV) !== JSON.stringify(initialesV);
   const [hasMotDePasse, setHasMotDePasse] = useState(false);
@@ -82,6 +84,7 @@ const SectionVitrine = ({ acces }) => {
         ...modeleSiModifie('modeleReponseGeneral', MODELE_GENERAL_DEFAUT),
         motDePasseVitrine: formV.motDePasseVitrine,
         catalogueActif:    formV.catalogueActif,
+        boutiqueProtegeeActive: formV.boutiqueProtegeeActive,
       });
       if (estMisEnAttente(reponse)) return; // pas encore enregistré côté serveur
       const { data } = reponse;
@@ -100,7 +103,7 @@ const SectionVitrine = ({ acces }) => {
 
   const lienCatalogue  = slug ? urlAbsolue(ROUTES.catalogue(slug)) : '';
   const lienBoutique   = slug ? urlAbsolue(ROUTES.boutiquePublique(slug)) : '';
-  const boutiqueActive = !!(slug && (hasMotDePasse || formV.motDePasseVitrine));
+  const boutiqueActive = !!(slug && formV.boutiqueProtegeeActive && (hasMotDePasse || formV.motDePasseVitrine));
 
   const BoutonCopier = ({ urlKey, url }) => (
     <button className="btn btn-sm flex-shrink-0"
@@ -235,11 +238,22 @@ const SectionVitrine = ({ acces }) => {
       <div className="col-12 col-md-6">
         <div className="card border-0 shadow-sm h-100" style={{ borderRadius: 14 }}>
           <div className="card-body p-4">
-            <h6 className="fw-semibold mb-2" style={{ color: 'var(--bs-body-color)' }}>
-              <FontAwesomeIcon icon={faLock} className="me-2" style={{ color: '#6366f1' }} />
-              Page de vos produits — avec mot de passe
-            </h6>
-            <div className="small text-muted mb-2">Seules les personnes à qui vous donnez le mot de passe peuvent l'ouvrir.</div>
+            <div className="d-flex align-items-start justify-content-between gap-3 mb-2">
+              <div>
+                <h6 className="fw-semibold mb-1" style={{ color: 'var(--bs-body-color)' }}>
+                  <FontAwesomeIcon icon={faLock} className="me-2" style={{ color: '#6366f1' }} />
+                  Page de vos produits — avec mot de passe
+                </h6>
+                <div className="small text-muted">Seules les personnes à qui vous donnez le mot de passe peuvent l'ouvrir.</div>
+              </div>
+              {/* Désactiver : plus personne ne l'ouvre (même avec le mot de passe), qui est gardé */}
+              <div className="form-check form-switch flex-shrink-0">
+                <input className="form-check-input" type="checkbox" id="boutiqueProtegeeActive"
+                  aria-label="Activer la page avec mot de passe"
+                  checked={formV.boutiqueProtegeeActive}
+                  onChange={e => setFormV(f => ({ ...f, boutiqueProtegeeActive: e.target.checked }))} />
+              </div>
+            </div>
             <ul className="mb-3 small text-muted ps-3" style={{ lineHeight: 1.8 }}>
               <li>Accessible uniquement avec un <strong>mot de passe</strong></li>
               <li>Affiche le <strong>stock boutique</strong> et le <strong>stock magasin</strong></li>
@@ -277,7 +291,9 @@ const SectionVitrine = ({ acces }) => {
               <div className="small text-muted">
                 {!slug
                   ? 'Définissez d\'abord le nom de l\'entreprise.'
-                  : 'Ajoutez un mot de passe pour activer ce lien.'}
+                  : !formV.boutiqueProtegeeActive
+                    ? 'Page désactivée : plus personne ne peut l\'ouvrir, même avec le mot de passe (il reste enregistré).'
+                    : 'Ajoutez un mot de passe pour activer ce lien.'}
               </div>
             )}
           </div>

@@ -3,7 +3,7 @@
 import React from 'react';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faCheck, faSpinner, faChevronDown, faChevronUp } from '@fortawesome/free-solid-svg-icons';
-import defaultProduit from '@/assets/img/defaultProduit.png';
+import { imageProduitParDefaut } from '@/utils/imageParDefaut'; // produit sans photo : nom de l'entreprise (forfait payant) ou GesTrack
 import { imageOptimisee } from '@/utils/images';
 import SaisieComptage from '@/pages/inventaire/components/SaisieComptage';
 import { STATUTS, stockEnPs, formatPs, formatEcart, dateHeure } from '@/pages/inventaire/utils';
@@ -38,7 +38,7 @@ const LigneInventaire = ({
           <button type="button" className="btn p-0 border-0 d-flex align-items-center gap-3 text-start flex-grow-1 min-w-0"
             aria-expanded={ouvert} onClick={onBasculer}>
             <span className="position-relative flex-shrink-0">
-              <img src={imageOptimisee(produit.image, 120) || defaultProduit} alt="" loading="lazy"
+              <img src={imageOptimisee(produit.image, 120) || imageProduitParDefaut()} alt="" loading="lazy"
                 style={{ width: 48, height: 48, borderRadius: 10, objectFit: 'cover', filter: aCompter && !ouvert ? 'grayscale(0.7)' : 'none' }} />
               {!aCompter && (
                 <span className="position-absolute d-flex align-items-center justify-content-center rounded-circle"

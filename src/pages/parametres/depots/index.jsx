@@ -13,8 +13,9 @@ import useDepots from '@/hooks/useDepots';
 import ModalConfirmation from '@/components/common/ModalConfirmation';
 import ModalDepot from '@/pages/parametres/depots/modals/ModalDepot';
 
-// 5 dépôts au total : le principal + 4 autres (même limite que le serveur)
-const MAX_DEPOTS_TOTAL = 5;
+// Dépôts actifs au total, principal compris : selon le plan (serveur : services/plans.js →
+// maxDepots ; A.3 = 2, offre sur devis = choisi par l'admin). Compte administrateur : 5.
+const MAX_DEPOTS_ADMIN = 5;
 
 const SectionDepots = ({ acces }) => {
   const { depots, autorise, charge, recharger, principal: infosPrincipal, nomPrincipal } = useDepots(acces);
@@ -22,6 +23,7 @@ const SectionDepots = ({ acces }) => {
   const [confirmer, setConfirmer] = useState(null); // { depot, action: 'archiver' | 'supprimer' }
   const [envoi, setEnvoi] = useState(false);
   // Dépôts actifs, principal compris
+  const MAX_DEPOTS_TOTAL = acces?.maxDepots ?? MAX_DEPOTS_ADMIN;
   const nbDepots = 1 + depots.filter(d => !d.archive).length;
   const limiteAtteinte = nbDepots >= MAX_DEPOTS_TOTAL;
 
@@ -44,10 +46,10 @@ const SectionDepots = ({ acces }) => {
       <div className="card border-0 shadow-sm" style={{ borderRadius: 16 }}>
         <div className="card-body p-4 text-center">
           <FontAwesomeIcon icon={faLock} size="2x" className="mb-3" style={{ color: '#d97706' }} />
-          <h6 className="fw-bold" style={{ color: 'var(--bs-body-color)' }}>Plusieurs dépôts : plan A.3</h6>
+          <h6 className="fw-bold" style={{ color: 'var(--bs-body-color)' }}>Un dépôt en plus : plan A.3</h6>
           <p className="text-muted small mb-3">
-            Répartissez votre stock de réserve entre plusieurs magasins (dépôts), avec les transferts entre dépôts,
-            l'inventaire et les alertes de stock par dépôt.
+            Répartissez votre stock de réserve entre votre magasin et un 2e dépôt, avec les transferts entre dépôts,
+            l'inventaire et les alertes de stock par dépôt. Davantage de dépôts : offre sur devis.
           </p>
           <Link to={ROUTES.tarifs} className="btn text-white" style={{ background: '#00d4aa', borderRadius: 10 }}>Voir les tarifs</Link>
         </div>
@@ -131,9 +133,12 @@ const SectionDepots = ({ acces }) => {
                 disabled={limiteAtteinte} onClick={() => setEdition('nouveau')}>
                 <FontAwesomeIcon icon={faPlus} /> Nouveau dépôt
               </button>
-              <span className="small text-muted">
+              <span className="small text-muted text-end">
                 {nbDepots} / {MAX_DEPOTS_TOTAL} dépôts{limiteAtteinte ? ' · maximum atteint' : ''}
               </span>
+              {limiteAtteinte && !acces?.estAdmin && (
+                <Link to={ROUTES.tarifs} className="small" style={{ color: '#00a881' }}>Plus de dépôts : offre sur devis</Link>
+              )}
             </div>
           )}
         </div>

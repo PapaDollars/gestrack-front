@@ -15,6 +15,15 @@ const viderCachesSiChangementDeCompte = (uid) => {
   if ((precedent || null) === (uid || null)) return;
   invalidateAll();
   cacheManager.clearAll();
+  // Autres traces du compte précédent : prénoms et comptages d'inventaire, dépôt affiché,
+  // positions et filtres des pages (session). La file des actions pas encore envoyées est
+  // gardée : elle n'est rejouée que pour son propre compte (services/syncQueue.js).
+  try {
+    Object.keys(localStorage)
+      .filter(k => k.startsWith('gestrack_inventaire_') || k === 'gestrack_depot_actif')
+      .forEach(k => localStorage.removeItem(k));
+    sessionStorage.clear();
+  } catch { /* stockage indisponible */ }
   try {
     if (uid) localStorage.setItem(CLE_DERNIER_UID, uid);
     else localStorage.removeItem(CLE_DERNIER_UID);

@@ -6,7 +6,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import {
-  faCheck, faCrown, faEnvelope, faCopy, faSpinner, faGift, faLock, faStar, faArrowLeft, faTimes,
+  faCheck, faCrown, faEnvelope, faCopy, faSpinner, faGift, faLock, faStar, faArrowLeft, faTimes, faBuilding,
 } from '@fortawesome/free-solid-svg-icons';
 import { toast } from 'react-toastify';
 import { plansAPI } from '@/services/api';
@@ -24,7 +24,7 @@ const nombre = (n) => new Intl.NumberFormat('fr-FR').format(n || 0);
 const FONCTIONNALITES = [
   { t: 'Boutique (stock, ventes)' },
   { t: 'Magasin de réserve (stock de réserve et envoi vers la boutique)', module: 'magasin' },
-  { t: 'Plusieurs dépôts (stock réparti entre plusieurs magasins de réserve, transferts entre dépôts)', module: 'depots' },
+  { t: 'Un dépôt en plus du magasin (stock réparti entre deux magasins de réserve, transferts entre dépôts)', module: 'depots' },
   { t: 'Inventaire du stock (comptage sur téléphone, écarts, étiquettes QR)' },
   { t: 'Factures et PDF à partager' },
   { t: 'Clients et dettes, rappels' },
@@ -178,6 +178,42 @@ const Tarifs = () => {
               élément affiché (un produit, un client, une facture…), une <strong>écriture</strong> par élément enregistré
               ou modifié. Elles repartent de zéro chaque nuit à minuit.
             </p>
+
+            {/* Offre sur devis : bandeau (pas une 4e carte) — contact par e-mail, message prérempli */}
+            <div className="d-flex flex-column flex-md-row align-items-md-center gap-3 p-4 mb-4 rounded-4"
+              style={{ background: '#0f2027', color: '#fff' }}>
+              <div className="flex-grow-1">
+                <h6 className="fw-bold mb-1 d-flex align-items-center gap-2">
+                  <FontAwesomeIcon icon={faBuilding} style={{ color: VERT }} /> Besoin de plus ?
+                </h6>
+                <p className="small mb-0" style={{ color: '#cbd5e1' }}>
+                  Plus d'un dépôt en plus du magasin, beaucoup de vendeurs ou un très gros volume :
+                  nous préparons une offre sur devis, adaptée à votre commerce.
+                </p>
+              </div>
+              <a href={mailto(contact, {
+                sujet: 'GesTrack — demande d\'offre sur devis',
+                corps: [
+                  'Bonjour,',
+                  '',
+                  'Je souhaite une offre GesTrack sur devis pour mon commerce.',
+                  '',
+                  `Adresse e-mail de mon compte GesTrack : ${emailCompte || '(à compléter, ou « pas encore de compte »)'}`,
+                  'Nom du commerce : ',
+                  'Ville : ',
+                  'Nombre de dépôts (magasins de réserve) : ',
+                  'Nombre de vendeurs : ',
+                  'Nombre approximatif de produits : ',
+                  'Mes besoins particuliers : ',
+                  '',
+                  'Merci de me recontacter.',
+                ].join('\n'),
+              })}
+                className="btn fw-semibold d-flex align-items-center justify-content-center gap-2 flex-shrink-0"
+                style={{ background: VERT, color: '#fff', borderRadius: 10, padding: '10px 18px' }}>
+                <FontAwesomeIcon icon={faEnvelope} /> Demander une offre par e-mail
+              </a>
+            </div>
 
             {/* Votre choix + e-mail prérempli */}
             {plan && email && (

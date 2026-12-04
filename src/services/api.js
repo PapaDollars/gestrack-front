@@ -289,7 +289,8 @@ export const parametresAPI = {
   get:    ()     => cGet('parametres', () => api.get(EP.parametres.racine)),
   update: (data) => api.put(EP.parametres.racine, data)
                        .then(r => { cDel('parametres'); return r; }),
-  getImages:       ()           => api.get(EP.parametres.images),
+  // nonUtilisees : seulement les images qu'aucun produit n'utilise (Paramètres › Galeries)
+  getImages:       (nonUtilisees = false) => api.get(EP.parametres.images, nonUtilisees ? { params: { nonUtilisees: 1 } } : undefined),
   uploaderImages:  (fichiers)   => {
     const fd = new FormData();
     fichiers.forEach(f => fd.append('images', f));

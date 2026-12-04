@@ -2,7 +2,7 @@
 import React from 'react';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faComment } from '@fortawesome/free-solid-svg-icons';
-import defaultProduit from '@/assets/img/defaultProduit.png';
+import { imageProduitParDefaut } from '@/utils/imageParDefaut'; // produit sans photo : nom de l'entreprise (forfait payant) ou GesTrack
 import { fmtPrix } from '@/pages/public/catalogue/utils';
 import { imageOptimisee } from '@/utils/images';
 import BadgesProduit from '@/components/produits/BadgesProduit';
@@ -19,7 +19,7 @@ const CarteProduit = ({ p, onOuvrir, onReserver, enRangee = false }) => (
       style={{ borderRadius: 14, overflow: 'hidden', cursor: 'pointer' }}
       onClick={() => onOuvrir(p)}>
       <div className="position-relative">
-        <img src={imageOptimisee(p.image, 500) || defaultProduit} alt={p.nom} loading="lazy" decoding="async"
+        <img src={imageOptimisee(p.image, 500) || imageProduitParDefaut()} alt={p.nom} loading="lazy" decoding="async"
           style={{ width: '100%', aspectRatio: '3 / 2', objectFit: 'cover', background: '#f0f4f8', display: 'block' }} />
         <BadgeReduction produit={p} surPhoto />
       </div>

@@ -1,6 +1,6 @@
 // Bandeau « Télécharger l'appli » : affiché seulement aux visiteurs Android qui ouvrent le
 // catalogue dans le navigateur (pas dans l'appli), et seulement pour le catalogue qui a son appli.
-// Fermé avec la croix → caché 7 jours sur cet appareil (simple confort, stockage local).
+// Fermé avec la croix → caché 24 h sur cet appareil (simple confort, stockage local).
 import React, { useState } from 'react';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faTimes } from '@fortawesome/free-solid-svg-icons';
@@ -9,7 +9,7 @@ import { APPLI_ANDROID } from '@/utils/url/frontend';
 
 const CLE_FERME = 'gt-bandeau-appli-ferme';
 const CLE_DANS_APPLI = 'gt-dans-appli';
-const SEPT_JOURS = 7 * 24 * 60 * 60 * 1000;
+const DELAI_FERME = 24 * 60 * 60 * 1000; // 24 h
 
 // L'appli (TWA) ouvre le site avec un « referrer » android-app://<paquet> au premier
 // chargement seulement : on le retient pour la session, la navigation interne le perd ensuite.
@@ -26,7 +26,7 @@ const estDansAppli = () => {
 };
 
 const fermeRecemment = () => {
-  try { return Date.now() - Number(localStorage.getItem(CLE_FERME) || 0) < SEPT_JOURS; }
+  try { return Date.now() - Number(localStorage.getItem(CLE_FERME) || 0) < DELAI_FERME; }
   catch { return false; }
 };
 

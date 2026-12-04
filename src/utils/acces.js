@@ -28,6 +28,11 @@ export const estModeLimite = (acces) => acces?.autorise !== false && acces?.mode
 export const estForfaitPayant = (acces) => !!acces?.estAdmin
   || (acces?.statutAcces === 'actif' && acces?.mode === 'complet');
 
+// Galerie d'images (Paramètres › Galeries, « Choisir depuis la galerie ») : offre sur devis
+// seulement (et administrateur). Même règle que le serveur (controllers/parametresController.js).
+export const galerieAutorisee = (acces) => !!acces?.estAdmin || !!acces?.surMesure;
+export const MESSAGE_GALERIE = 'La galerie d\'images est réservée à l\'offre sur devis. Demandez-la depuis la page Tarifs (« Besoin de plus ? »).';
+
 // Événement global : ouvrir la fenêtre « Passer à la version Pro » (detail : réponse serveur)
 export const EVT_PASSER_PRO = 'gestrack:passer-pro';
 export const demanderPassagePro = (detail = {}) => window.dispatchEvent(new CustomEvent(EVT_PASSER_PRO, { detail }));
