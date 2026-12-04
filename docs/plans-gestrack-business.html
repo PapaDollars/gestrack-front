@@ -1,0 +1,374 @@
+<!doctype html>
+<!--
+  Source du PDF « Les plans GesTrack Business expliqués simplement »
+  (public/docs/plans-gestrack-business.pdf, téléchargé depuis la page Tarifs).
+  Pour régénérer le PDF après une modification :
+    google-chrome --headless=new --no-pdf-header-footer \
+      --print-to-pdf=public/docs/plans-gestrack-business.pdf docs/plans-gestrack-business.html
+  (à lancer depuis le dossier gestrack-front). Sommaire sur une page, chaque partie sur une nouvelle page.
+-->
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Les plans GesTrack Business expliqués simplement</title>
+<style>
+  @page {
+    size: A4;
+    margin: 16mm 16mm 18mm;
+    @bottom-left { content: "GesTrack Business — Les plans expliqués simplement"; font: 8pt Arial, sans-serif; color: #94a3b8; }
+    @bottom-right { content: "Page " counter(page) " / " counter(pages); font: 8pt Arial, sans-serif; color: #94a3b8; }
+  }
+  @page couverture { @bottom-left { content: none; } @bottom-right { content: none; } }
+
+  :root {
+    --sombre: #0f2027; --texte: #1e293b; --doux: #475569; --trait: #e2e8f0;
+    --marque: #00a881; --marque-clair: #e6f8f3;
+    --basic: #16a34a; --basic-clair: #e8f6ec;
+    --pro: #0891b2; --pro-clair: #e3f4f8;
+    --business: #7c3aed; --business-clair: #f1ebfe;
+    --devis: #dc2626; --devis-clair: #fdecec;
+    --jaune-clair: #fdf4dc; --gris-clair: #f1f5f9;
+  }
+  * { box-sizing: border-box; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  body { margin: 0; font-family: "Segoe UI", Arial, sans-serif; font-size: 10.5pt; line-height: 1.5; color: var(--texte); }
+  p { margin: 0 0 8pt; }
+  ul, ol { margin: 0 0 10pt; padding-left: 18pt; }
+  li { margin-bottom: 4pt; }
+  strong { color: var(--sombre); }
+
+  /* ── Page du sommaire ── */
+  .couverture { page: couverture; }
+  .bandeau {
+    background: linear-gradient(135deg, #0f2027 0%, #203a43 60%, #2c5364 100%);
+    color: #fff; border-radius: 14pt; padding: 26pt 24pt 22pt; margin-bottom: 18pt;
+  }
+  .bandeau .marque { color: #00d4aa; font-weight: 700; letter-spacing: 1.5pt; font-size: 9pt; text-transform: uppercase; }
+  .bandeau h1 { font-size: 25pt; line-height: 1.15; margin: 6pt 0 8pt; font-weight: 800; }
+  .bandeau p { color: #cbd5e1; margin: 0; font-size: 10.5pt; }
+  .bandeau .date { margin-top: 10pt; font-size: 8.5pt; color: #94a3b8; }
+  .sommaire h2 { font-size: 15pt; color: var(--sombre); margin: 0 0 10pt; }
+  .sommaire ol { list-style: none; padding: 0; margin: 0; }
+  .sommaire li { margin: 0 0 6pt; }
+  .sommaire a {
+    display: flex; align-items: center; gap: 10pt; text-decoration: none; color: var(--texte);
+    padding: 8pt 12pt; border-radius: 9pt; background: var(--gris-clair); border-left: 4pt solid var(--c, var(--marque));
+  }
+  .sommaire .num {
+    flex: 0 0 22pt; height: 22pt; border-radius: 50%; background: var(--c, var(--marque)); color: #fff;
+    display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 10pt;
+  }
+  .sommaire .titre { font-weight: 600; flex: 1; }
+  .sommaire .aide { font-size: 8.5pt; color: var(--doux); }
+  .conseil { margin-top: 14pt; padding: 10pt 12pt; border-radius: 9pt; background: var(--jaune-clair); font-size: 9.5pt; }
+
+  /* ── Parties : chacune sur une nouvelle page ── */
+  section.partie { break-before: page; }
+  .entete {
+    display: flex; align-items: center; gap: 12pt; padding: 12pt 14pt; border-radius: 12pt;
+    background: var(--cc, var(--marque-clair)); border-left: 6pt solid var(--c, var(--marque)); margin-bottom: 14pt;
+  }
+  .entete .num {
+    flex: 0 0 34pt; height: 34pt; border-radius: 50%; background: var(--c, var(--marque)); color: #fff;
+    display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 15pt;
+  }
+  .entete h2 { margin: 0; font-size: 17pt; line-height: 1.2; color: var(--c, var(--marque)); }
+  .entete .sous { font-size: 9.5pt; color: var(--doux); margin-top: 2pt; }
+  h3 { font-size: 11.5pt; margin: 14pt 0 6pt; color: var(--c, var(--marque)); }
+  .basic { --c: var(--basic); --cc: var(--basic-clair); }
+  .pro { --c: var(--pro); --cc: var(--pro-clair); }
+  .business { --c: var(--business); --cc: var(--business-clair); }
+  .devis { --c: var(--devis); --cc: var(--devis-clair); }
+
+  .encadre { padding: 10pt 12pt; border-radius: 10pt; margin: 0 0 10pt; break-inside: avoid; }
+  .encadre.vert { background: var(--basic-clair); border-left: 4pt solid var(--basic); }
+  .encadre.bleu { background: var(--pro-clair); border-left: 4pt solid var(--pro); }
+  .encadre.jaune { background: var(--jaune-clair); border-left: 4pt solid #d97706; }
+  .encadre.violet { background: var(--business-clair); border-left: 4pt solid var(--business); }
+  .encadre.gris { background: var(--gris-clair); border-left: 4pt solid #94a3b8; }
+  .exemple { padding: 10pt 12pt; border-radius: 10pt; background: #fff; border: 1pt dashed var(--c, var(--marque)); margin: 10pt 0; break-inside: avoid; }
+  .exemple strong:first-child { color: var(--c, var(--marque)); }
+  .pourqui strong:first-child { color: var(--business); }
+  .tag { display: inline-block; font-size: 8pt; font-weight: 700; padding: 1pt 7pt; border-radius: 99pt; background: var(--c); color: #fff; vertical-align: middle; margin-left: 6pt; }
+
+  table { width: 100%; border-collapse: separate; border-spacing: 0; margin: 6pt 0 12pt; font-size: 9.5pt; break-inside: avoid; border: 1pt solid var(--trait); border-radius: 9pt; overflow: hidden; }
+  th, td { padding: 6pt 8pt; border-bottom: 1pt solid var(--trait); text-align: left; vertical-align: middle; }
+  tr:last-child td { border-bottom: none; }
+  th { color: #fff; font-weight: 700; }
+  td.c, th.c { text-align: center; }
+  td.d, th.d { text-align: right; }
+  .oui { background: #e8f6ec; color: #15803d; font-weight: 700; text-align: center; }
+  .non { background: #fdecec; color: #b91c1c; text-align: center; }
+  .chiffre { background: var(--jaune-clair); text-align: center; font-weight: 600; }
+  .libelle { background: var(--gris-clair); font-weight: 600; }
+  tbody tr:nth-child(even) td:not(.oui):not(.non):not(.chiffre):not(.libelle):not(.fond) { background: #f8fafc; }
+  .devis table th, .devis table td { padding: 4.5pt 8pt; }
+  .devis .exemple, .devis .encadre { margin: 7pt 0; }
+  .faq p { margin-bottom: 10pt; padding: 9pt 12pt; border-radius: 9pt; background: var(--gris-clair); break-inside: avoid; }
+  .faq strong:first-child { display: block; color: var(--marque); margin-bottom: 2pt; }
+</style>
+</head>
+<body>
+
+<!-- ═══════════════ Page 1 : titre et sommaire ═══════════════ -->
+<div class="couverture">
+  <div class="bandeau">
+    <div class="marque">GesTrack Business</div>
+    <h1>Les plans expliqués simplement</h1>
+    <p>Chaque plan avec des mots simples et des exemples. Lisez d'abord la partie 1 : elle suffit souvent pour choisir.</p>
+    <div class="date">Mis à jour le 4 décembre 2026</div>
+  </div>
+
+  <div class="sommaire">
+    <h2>Sommaire</h2>
+    <ol>
+      <li><a href="#p1"><span class="num">1</span><span class="titre">Choisir son plan en une minute</span><span class="aide">Commencez ici</span></a></li>
+      <li><a href="#p2"><span class="num">2</span><span class="titre">Les mots à comprendre</span><span class="aide">Lecture, écriture, limite…</span></a></li>
+      <li><a href="#p3" class="basic"><span class="num">3</span><span class="titre">Plan A.1 Basic</span><span class="aide">10 000 FCFA / mois</span></a></li>
+      <li><a href="#p4" class="pro"><span class="num">4</span><span class="titre">Plan A.2 Pro</span><span class="aide">20 000 FCFA / mois</span></a></li>
+      <li><a href="#p5" class="business"><span class="num">5</span><span class="titre">Plan A.3 Business</span><span class="aide">40 000 FCFA / mois</span></a></li>
+      <li><a href="#p6" class="devis"><span class="num">6</span><span class="titre">Offre sur devis</span><span class="aide">dès 40 000 FCFA / mois</span></a></li>
+      <li><a href="#p7"><span class="num">7</span><span class="titre">Tous les plans côte à côte</span><span class="aide">Tableau comparatif</span></a></li>
+      <li><a href="#p8"><span class="num">8</span><span class="titre">Durées, prix et comment s'abonner</span><span class="aide">1 mois, 3 mois, 1 an</span></a></li>
+      <li><a href="#p9"><span class="num">9</span><span class="titre">Avant de payer : l'essai et la version gratuite</span><span class="aide">30 jours offerts</span></a></li>
+      <li><a href="#p10"><span class="num">10</span><span class="titre">Combien consomment vos gestes de tous les jours</span><span class="aide">Avec 3 exemples</span></a></li>
+      <li><a href="#p11"><span class="num">11</span><span class="titre">Questions fréquentes</span><span class="aide">Limite, fin d'abonnement…</span></a></li>
+    </ol>
+    <div class="conseil"><strong>Astuce :</strong> touchez une ligne du sommaire pour aller directement à la partie.</div>
+  </div>
+</div>
+
+<!-- ═══════════════ 1 ═══════════════ -->
+<section class="partie" id="p1">
+  <div class="entete"><span class="num">1</span><div><h2>Choisir son plan en une minute</h2><div class="sous">La réponse courte, avant les détails</div></div></div>
+  <p>GesTrack Business propose 3 plans payants, de 10 000 à 40 000 FCFA par mois, et une offre sur devis pour les très gros commerces. Chaque plan contient tout ce que propose le plan d'avant, plus quelques fonctions en plus.</p>
+  <div class="encadre vert"><strong>Vous avez seulement une boutique</strong> (pas de magasin de réserve) : le plan <strong style="color:var(--basic)">A.1 Basic</strong> suffit.</div>
+  <div class="encadre bleu"><strong>Vous avez une boutique et un magasin de réserve</strong>, ou vous voulez montrer vos produits sur internet : le plan <strong style="color:var(--pro)">A.2 Pro</strong>.</div>
+  <div class="encadre violet"><strong>Vous vendez beaucoup chaque jour</strong>, ou vous avez un 2e dépôt en plus de votre magasin : le plan <strong style="color:var(--business)">A.3 Business</strong>.</div>
+  <div class="encadre" style="background:var(--devis-clair);border-left:4pt solid var(--devis)"><strong>Vous avez plusieurs dépôts ou un très gros volume de ventes</strong> : l'<strong style="color:var(--devis)">offre sur devis</strong>.</div>
+  <div class="encadre jaune">Vous hésitez ? Commencez par l'<strong>essai gratuit de 30 jours</strong> : vous pourrez changer de plan à tout moment, sans perdre vos données.</div>
+</section>
+
+<!-- ═══════════════ 2 ═══════════════ -->
+<section class="partie" id="p2">
+  <div class="entete"><span class="num">2</span><div><h2>Les mots à comprendre</h2><div class="sous">Lectures et écritures : des mots d'informatique, mais l'idée est simple</div></div></div>
+  <p>Les plans se distinguent surtout par deux chiffres : les <strong>lectures</strong> et les <strong>écritures</strong> par jour.</p>
+  <div class="encadre vert">
+    <p><strong>Une lecture, c'est une fiche que GesTrack va chercher pour vous l'afficher.</strong> Imaginez un cahier de boutique : chaque fois que vous ouvrez le cahier pour regarder une ligne (un produit, un client, une facture), c'est une lecture.</p>
+    <ul style="margin-bottom:0">
+      <li>Vous ouvrez la page Boutique et vous voyez 100 produits : environ <strong>100 lectures</strong>.</li>
+      <li>Vous ouvrez la fiche d'un client avec ses 5 dettes : environ <strong>6 lectures</strong>.</li>
+      <li>Bonne nouvelle : une fois affichée, une liste est gardée en mémoire un moment. Revenir sur la page juste après ne coûte presque rien.</li>
+    </ul>
+  </div>
+  <div class="encadre bleu">
+    <p><strong>Une écriture, c'est une fiche que GesTrack enregistre ou modifie.</strong> Dans le cahier, c'est chaque fois que vous écrivez ou corrigez une ligne.</p>
+    <ul style="margin-bottom:0">
+      <li>Vous ajoutez un nouveau produit : quelques écritures.</li>
+      <li>Vous vendez un produit : la vente est notée et le stock est corrigé, soit quelques écritures.</li>
+    </ul>
+  </div>
+  <div class="encadre jaune"><strong>La limite par jour</strong> est le nombre de lectures et d'écritures que votre compte peut faire chaque jour. Elle repart de zéro chaque matin à <strong>9h00</strong> (heure de Douala).</div>
+  <h3>Les autres mots du guide</h3>
+  <ul>
+    <li><strong>Boutique</strong> : le stock que vous vendez au comptoir.</li>
+    <li><strong>Magasin (ou dépôt de réserve)</strong> : votre stock en gros, rangé à part. Vous le faites passer à la boutique au fur et à mesure.</li>
+    <li><strong>Dépôt en plus</strong> : un 2e magasin de réserve, avec son propre stock (par exemple un entrepôt dans un autre quartier).</li>
+    <li><strong>Catalogue en ligne</strong> : une page internet avec vos produits, que vous partagez à vos clients par WhatsApp ou Facebook.</li>
+    <li><strong>Page avec mot de passe</strong> : la même chose, mais réservée aux personnes qui ont le mot de passe (vos revendeurs, vos employés). Elle montre aussi les stocks.</li>
+  </ul>
+</section>
+
+<!-- ═══════════════ 3 ═══════════════ -->
+<section class="partie basic" id="p3">
+  <div class="entete"><span class="num">3</span><div><h2>Plan A.1 Basic — 10 000 FCFA par mois</h2><div class="sous">Toute la gestion d'une boutique seule</div></div></div>
+  <p>Le plan Basic couvre toute la gestion d'une boutique seule : stock, ventes, factures, clients, dettes, fournisseurs et finances. Il ne comprend pas de magasin de réserve ni de page internet.</p>
+  <p class="pourqui"><strong>Pour qui ?</strong> Une petite boutique, un vendeur, sans stock de réserve à part.</p>
+  <h3>Ce qu'il comprend</h3>
+  <ul>
+    <li><strong>Boutique</strong> : vos produits, leur stock (en pièces, douzaines, cartons, ballots…), les ventes au comptoir et les promotions.</li>
+    <li><strong>Inventaire</strong> : compter votre stock sur téléphone, voir les écarts, corriger en une fois, imprimer des étiquettes QR.</li>
+    <li><strong>Factures</strong> : créer, imprimer ou envoyer par WhatsApp une facture en PDF.</li>
+    <li><strong>Clients et dettes</strong> : qui vous doit combien, les remboursements, les rappels des dettes en retard.</li>
+    <li><strong>Fournisseurs</strong> : vos commandes et les livraisons reçues.</li>
+    <li><strong>Mes finances</strong> : chiffre d'affaires, bénéfice, encaissements en espèces, Orange Money et MTN.</li>
+    <li><strong>Exports</strong> : listes de clients et de produits à imprimer.</li>
+    <li><strong>Limites</strong> : 12 000 lectures et 4 000 écritures par jour.</li>
+  </ul>
+  <div class="exemple"><strong>Exemple.</strong> Awa tient une boutique de pagnes à Garoua, seule, avec 150 produits. Elle fait ses factures sur son téléphone, suit les dettes de ses clientes et regarde son bénéfice chaque soir : le Basic lui suffit.</div>
+</section>
+
+<!-- ═══════════════ 4 ═══════════════ -->
+<section class="partie pro" id="p4">
+  <div class="entete"><span class="num">4</span><div><h2>Plan A.2 Pro — 20 000 FCFA par mois <span class="tag">Le plus choisi</span></h2><div class="sous">Tout le Basic, plus le magasin de réserve et vos produits sur internet</div></div></div>
+  <p>Le plan Pro reprend tout le Basic et ajoute le magasin de réserve et vos produits sur internet, avec des limites 2,5 fois plus hautes.</p>
+  <p class="pourqui"><strong>Pour qui ?</strong> Une boutique avec un stock de réserve, qui vend tous les jours et veut attirer des clients sur WhatsApp ou Facebook.</p>
+  <h3>Tout le Basic, plus :</h3>
+  <ul>
+    <li><strong>Magasin de réserve</strong> : votre stock en gros, séparé de la boutique. Vous l'envoyez à la boutique en un geste (« Transférer ») et l'historique des transferts est gardé.</li>
+    <li><strong>Commandes fournisseurs livrées au magasin</strong> : la marchandise reçue entre directement dans le stock de réserve.</li>
+    <li><strong>Catalogue en ligne</strong> : une page internet avec vos produits (photo, nom, prix si vous le voulez), à partager par un lien. Les clients vous envoient leurs demandes dans la page <strong>Messages</strong>, et vous répondez sur WhatsApp en un clic.</li>
+    <li><strong>Page avec mot de passe</strong> : pour vos revendeurs ou employés, avec les stocks et les prix. Vous pouvez l'activer ou la couper à tout moment.</li>
+    <li><strong>Votre marque</strong> : le nom et le logo de votre entreprise sur vos pages internet, et vos clients peuvent installer votre catalogue sur leur téléphone comme une application.</li>
+    <li><strong>Limites</strong> : 30 000 lectures et 10 000 écritures par jour.</li>
+  </ul>
+  <div class="exemple"><strong>Exemple.</strong> Ibrahim vend des chaussures : une boutique au marché et un magasin derrière. Il transfère chaque matin les cartons du magasin vers la boutique, et partage son catalogue en statut WhatsApp : le Pro est fait pour lui.</div>
+</section>
+
+<!-- ═══════════════ 5 ═══════════════ -->
+<section class="partie business" id="p5">
+  <div class="entete"><span class="num">5</span><div><h2>Plan A.3 Business — 40 000 FCFA par mois</h2><div class="sous">Tout le Pro, plus un 2e dépôt et les limites les plus hautes</div></div></div>
+  <p>Le plan Business reprend tout le Pro, ajoute un 2e dépôt en plus du magasin et offre les limites les plus hautes des plans standard.</p>
+  <p class="pourqui"><strong>Pour qui ?</strong> Un gros volume de ventes, plusieurs vendeurs, un catalogue très consulté, ou un stock réparti sur deux lieux.</p>
+  <h3>Tout le Pro, plus :</h3>
+  <ul>
+    <li><strong>Un dépôt en plus du magasin</strong> (2 au total) : chaque dépôt a son propre stock. Vous choisissez le dépôt affiché en haut de la page Magasin, ou vous voyez tous les dépôts ensemble.</li>
+    <li><strong>Transferts entre dépôts</strong> : envoyer de la marchandise d'un dépôt à l'autre, avec l'historique.</li>
+    <li><strong>Inventaire par dépôt</strong> : compter chaque dépôt séparément.</li>
+    <li><strong>Commandes fournisseurs livrées dans le dépôt de votre choix.</strong></li>
+    <li><strong>Limites</strong> : 50 000 lectures et 20 000 écritures par jour.</li>
+  </ul>
+  <div class="exemple"><strong>Exemple.</strong> Les Établissements Ngono ont une boutique, un magasin au centre-ville et un entrepôt à la sortie de la ville. Cinq vendeurs travaillent en même temps sur leurs téléphones : le Business leur donne le 2e dépôt et assez de marge pour toute l'équipe.</div>
+  <div class="encadre gris">Plus d'un dépôt en plus ? Il faut l'<strong>offre sur devis</strong> (partie 6).</div>
+</section>
+
+<!-- ═══════════════ 6 ═══════════════ -->
+<section class="partie devis" id="p6">
+  <div class="entete"><span class="num">6</span><div><h2>Offre sur devis — à partir de 40 000 FCFA par mois</h2><div class="sous">Aucune limite : le prix suit votre activité</div></div></div>
+  <p>L'offre sur devis n'a aucune limite d'utilisation : vous n'êtes jamais bloqué, et le prix du mois suit votre activité, par paliers, à partir du prix du plan Business.</p>
+  <p class="pourqui"><strong>Pour qui ?</strong> Les commerces qui dépassent le plan Business : plusieurs dépôts, beaucoup de vendeurs, un très gros volume de ventes.</p>
+  <h3>Tout le Business, plus :</h3>
+  <ul>
+    <li><strong>Aucune limite</strong> de lectures ni d'écritures par jour.</li>
+    <li><strong>Le nombre de dépôts que vous voulez</strong>, fixé ensemble à l'activation.</li>
+    <li><strong>La galerie d'images</strong> : importer beaucoup de photos en une fois et les réutiliser sur plusieurs produits.</li>
+  </ul>
+  <h3>Comment se calcule le prix du mois</h3>
+  <p>On regarde votre jour le plus chargé du mois. Tant qu'il reste dans les limites du Business, vous payez le prix du Business. S'il les dépasse, on ajoute un plan au-dessus, comme des marches :</p>
+  <table>
+    <thead><tr style="background:var(--devis)"><th>Votre jour le plus chargé du mois</th><th>Ce que vous payez</th><th class="d">Prix du mois</th></tr></thead>
+    <tbody>
+      <tr><td class="fond" style="background:var(--business-clair)">Jusqu'à 50 000 lectures et 20 000 écritures</td><td class="fond" style="background:var(--business-clair)">Business</td><td class="d fond" style="background:var(--business-clair)"><strong>40 000 FCFA</strong></td></tr>
+      <tr><td>Jusqu'à 62 000 lectures et 24 000 écritures</td><td>Business + Basic</td><td class="d"><strong>50 000 FCFA</strong></td></tr>
+      <tr><td>Jusqu'à 80 000 lectures et 30 000 écritures</td><td>Business + Pro</td><td class="d"><strong>60 000 FCFA</strong></td></tr>
+      <tr><td>Jusqu'à 100 000 lectures et 40 000 écritures</td><td>Business + Business</td><td class="d"><strong>80 000 FCFA</strong></td></tr>
+      <tr><td>Jusqu'à 112 000 lectures et 44 000 écritures</td><td>2 Business + Basic</td><td class="d"><strong>90 000 FCFA</strong></td></tr>
+      <tr><td>Jusqu'à 130 000 lectures et 50 000 écritures</td><td>2 Business + Pro</td><td class="d"><strong>100 000 FCFA</strong></td></tr>
+      <tr><td>Jusqu'à 150 000 lectures et 60 000 écritures</td><td>3 Business</td><td class="d"><strong>120 000 FCFA</strong></td></tr>
+    </tbody>
+  </table>
+  <p>Et ainsi de suite : chaque Business complet reste acquis, et la montée Basic, Pro, Business recommence au-dessus.</p>
+  <div class="encadre jaune"><strong>Les dépôts en plus</strong> : 2 dépôts sont compris (comme dans le Business). Chaque dépôt au-delà coûte <strong>10 000 FCFA, une seule fois</strong>, payés à l'activation. Un dépôt déjà payé ne l'est jamais une deuxième fois.</div>
+  <div class="exemple"><strong>Exemple.</strong> Un grossiste a 5 dépôts. Son jour le plus chargé du mois atteint 70 000 lectures : il paie Business + Pro, soit 60 000 FCFA ce mois-là. À l'activation, il a payé une seule fois 3 dépôts en plus, soit 30 000 FCFA. Le mois suivant, plus calme, il ne paie que 40 000 FCFA.</div>
+  <p>Pour la demander : bandeau « Besoin de plus ? » de la page Tarifs, bouton « Demander une offre par e-mail ».</p>
+</section>
+
+<!-- ═══════════════ 7 ═══════════════ -->
+<section class="partie" id="p7">
+  <div class="entete"><span class="num">7</span><div><h2>Tous les plans côte à côte</h2><div class="sous">De gauche à droite, chaque plan contient tout ce que contient le précédent</div></div></div>
+  <table>
+    <thead><tr>
+      <th style="background:#64748b"></th>
+      <th class="c" style="background:#64748b">Gratuite</th>
+      <th class="c" style="background:var(--basic)">A.1 Basic</th>
+      <th class="c" style="background:var(--pro)">A.2 Pro</th>
+      <th class="c" style="background:var(--business)">A.3 Business</th>
+      <th class="c" style="background:var(--devis)">Sur devis</th>
+    </tr></thead>
+    <tbody>
+      <tr><td class="libelle">Prix par mois</td><td class="chiffre">0</td><td class="chiffre">10 000 FCFA</td><td class="chiffre">20 000 FCFA</td><td class="chiffre">40 000 FCFA</td><td class="chiffre">dès 40 000 FCFA</td></tr>
+      <tr><td class="libelle">Lectures par jour</td><td class="chiffre">1 000</td><td class="chiffre">12 000</td><td class="chiffre">30 000</td><td class="chiffre">50 000</td><td class="chiffre">sans limite</td></tr>
+      <tr><td class="libelle">Écritures par jour</td><td class="chiffre">200</td><td class="chiffre">4 000</td><td class="chiffre">10 000</td><td class="chiffre">20 000</td><td class="chiffre">sans limite</td></tr>
+      <tr><td class="libelle">Boutique, clients, dettes</td><td class="oui">oui</td><td class="oui">oui</td><td class="oui">oui</td><td class="oui">oui</td><td class="oui">oui</td></tr>
+      <tr><td class="libelle">Factures, finances, fournisseurs</td><td class="non">non</td><td class="oui">oui</td><td class="oui">oui</td><td class="oui">oui</td><td class="oui">oui</td></tr>
+      <tr><td class="libelle">Inventaire du stock</td><td class="non">non</td><td class="oui">oui</td><td class="oui">oui</td><td class="oui">oui</td><td class="oui">oui</td></tr>
+      <tr><td class="libelle">Magasin de réserve</td><td class="non">non</td><td class="non">non</td><td class="oui">oui</td><td class="oui">oui</td><td class="oui">oui</td></tr>
+      <tr><td class="libelle">Catalogue en ligne et page avec mot de passe</td><td class="non">non</td><td class="non">non</td><td class="oui">oui</td><td class="oui">oui</td><td class="oui">oui</td></tr>
+      <tr><td class="libelle">Nom et logo sur vos pages internet</td><td class="non">non</td><td class="non">non</td><td class="oui">oui</td><td class="oui">oui</td><td class="oui">oui</td></tr>
+      <tr><td class="libelle">Dépôts en plus du magasin</td><td class="chiffre">0</td><td class="chiffre">0</td><td class="chiffre">0</td><td class="chiffre">1</td><td class="chiffre">au choix</td></tr>
+      <tr><td class="libelle">Galerie d'images</td><td class="non">non</td><td class="non">non</td><td class="non">non</td><td class="non">non</td><td class="oui">oui</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<!-- ═══════════════ 8 ═══════════════ -->
+<section class="partie" id="p8">
+  <div class="entete"><span class="num">8</span><div><h2>Durées, prix et comment s'abonner</h2><div class="sous">Payez plus longtemps, payez moins</div></div></div>
+  <p>En payant 3 mois, vous économisez <strong>10 %</strong> ; en payant 1 an, vous avez <strong>2 mois offerts</strong>.</p>
+  <table>
+    <thead><tr style="background:var(--sombre)"><th>Plan</th><th class="d">1 mois</th><th class="d">3 mois (−10 %)</th><th class="d">1 an (2 mois offerts)</th></tr></thead>
+    <tbody>
+      <tr><td class="fond" style="background:var(--basic-clair);color:var(--basic);font-weight:700">A.1 Basic</td><td class="d">10 000 FCFA</td><td class="d">27 000 FCFA</td><td class="d"><strong>100 000 FCFA</strong></td></tr>
+      <tr><td class="fond" style="background:var(--pro-clair);color:var(--pro);font-weight:700">A.2 Pro</td><td class="d">20 000 FCFA</td><td class="d">54 000 FCFA</td><td class="d"><strong>200 000 FCFA</strong></td></tr>
+      <tr><td class="fond" style="background:var(--business-clair);color:var(--business);font-weight:700">A.3 Business</td><td class="d">40 000 FCFA</td><td class="d">108 000 FCFA</td><td class="d"><strong>400 000 FCFA</strong></td></tr>
+    </tbody>
+  </table>
+  <h3>Pour vous abonner</h3>
+  <ol>
+    <li>Ouvrez la page <strong>Tarifs</strong> de GesTrack, choisissez votre plan et sa durée.</li>
+    <li>Envoyez le message déjà écrit à l'administrateur (bouton « Envoyer la demande par e-mail »).</li>
+    <li>L'administrateur vous indique comment payer : Orange Money, MTN Mobile Money ou espèces.</li>
+    <li>Votre abonnement est activé dès réception du paiement. Vous recevez une notification et un e-mail.</li>
+  </ol>
+  <div class="encadre vert">Un renouvellement fait avant la fin s'ajoute à la date de fin actuelle : vous ne perdez aucun jour.</div>
+</section>
+
+<!-- ═══════════════ 9 ═══════════════ -->
+<section class="partie" id="p9">
+  <div class="entete"><span class="num">9</span><div><h2>Avant de payer : l'essai et la version gratuite</h2><div class="sous">Découvrir GesTrack sans rien payer</div></div></div>
+  <p>L'essai gratuit dure 30 jours et vous donne les pages du plan A.2 Pro, avec de petites limites par jour ; la version gratuite reste ensuite disponible sans limite de durée, mais avec 3 pages seulement.</p>
+  <div class="encadre bleu">
+    <p><strong>L'essai gratuit de 30 jours</strong></p>
+    <ul style="margin-bottom:0">
+      <li>Tout ce que contient le plan A.2 Pro : boutique, magasin de réserve, inventaire, factures, fournisseurs, finances et catalogue en ligne. Pas de dépôt en plus (il faut le plan A.3 Business).</li>
+      <li>Les limites de la version gratuite : <strong>1 000 lectures et 200 écritures par jour</strong>. Assez pour découvrir toutes les pages et saisir une trentaine de produits par jour. Si la limite est atteinte, un message vous propose de passer à un plan payant.</li>
+      <li>Activé par l'administrateur quand il approuve votre compte.</li>
+    </ul>
+  </div>
+  <div class="encadre jaune">
+    <p><strong>La version gratuite</strong></p>
+    <ul style="margin-bottom:0">
+      <li>Seulement <strong>Clients</strong>, <strong>Dettes</strong> et <strong>Boutique</strong>.</li>
+      <li>1 000 lectures et 200 écritures par jour.</li>
+      <li>Pratique pour suivre ses dettes clients et son stock de boutique, sans factures ni finances.</li>
+    </ul>
+  </div>
+  <div class="encadre vert">Dans les deux cas, vos données sont gardées : en passant à un plan payant, vous retrouvez tout.</div>
+</section>
+
+<!-- ═══════════════ 10 ═══════════════ -->
+<section class="partie" id="p10">
+  <div class="entete"><span class="num">10</span><div><h2>Combien consomment vos gestes de tous les jours</h2><div class="sous">Pour savoir quel plan vous suffit</div></div></div>
+  <p>Une petite boutique utilise en général moins de 3 000 lectures et 200 écritures par jour, bien en dessous de la limite du plan le moins cher (12 000 lectures). Les chiffres ci-dessous sont des ordres de grandeur : ils changent selon le nombre de vos produits et de vos clients.</p>
+  <table>
+    <thead><tr style="background:var(--pro)"><th>Ce que vous faites</th><th class="c">Lectures (environ)</th><th class="c">Écritures (environ)</th></tr></thead>
+    <tbody>
+      <tr><td>Ouvrir l'application le matin (tableau de bord)</td><td class="c">300 à 800</td><td class="c">0</td></tr>
+      <tr><td>Afficher la Boutique avec 200 produits</td><td class="c">200</td><td class="c">0</td></tr>
+      <tr><td>Afficher la liste de 100 clients</td><td class="c">100</td><td class="c">0</td></tr>
+      <tr><td>Faire une facture de 3 produits, payée comptant</td><td class="c">10</td><td class="c">8</td></tr>
+      <tr><td>Faire une facture à crédit (avec une dette)</td><td class="c">12</td><td class="c">10</td></tr>
+      <tr><td>Encaisser le remboursement d'une dette</td><td class="c">3</td><td class="c">3</td></tr>
+      <tr><td>Ajouter un produit avec sa photo</td><td class="c">2</td><td class="c">3</td></tr>
+      <tr><td>Compter un produit pendant l'inventaire</td><td class="c">2</td><td class="c">1</td></tr>
+      <tr><td class="oui" style="text-align:left">Un client regarde votre catalogue en ligne</td><td class="oui">0 (ne compte pas dans votre limite)</td><td class="oui">0</td></tr>
+    </tbody>
+  </table>
+  <div class="exemple basic"><strong>Exemple 1 — Boutique de quartier, un vendeur.</strong> 150 produits, 60 clients, 20 ventes par jour, l'application ouverte 3 fois : environ 2 000 lectures et 200 écritures. Le plan A.1 Basic (12 000 lectures) laisse beaucoup de marge.</div>
+  <div class="exemple pro"><strong>Exemple 2 — Boutique et magasin, 3 employés.</strong> 300 produits en boutique, 150 au magasin, 50 ventes par jour, chaque employé ouvre l'application plusieurs fois : environ 10 000 à 20 000 lectures. Le plan A.2 Pro (30 000 lectures) convient.</div>
+  <div class="exemple business"><strong>Exemple 3 — Grossiste très actif.</strong> 800 produits, des centaines de clients, plus de 100 ventes par jour et plusieurs téléphones connectés toute la journée : 30 000 lectures ou plus. Le plan A.3 Business (50 000 lectures), ou l'offre sur devis au-delà.</div>
+</section>
+
+<!-- ═══════════════ 11 ═══════════════ -->
+<section class="partie faq" id="p11">
+  <div class="entete"><span class="num">11</span><div><h2>Questions fréquentes</h2><div class="sous">Les réponses aux questions qu'on nous pose le plus</div></div></div>
+  <p><strong>Que se passe-t-il si j'atteins ma limite du jour ?</strong> GesTrack affiche un message et met en pause les nouvelles actions jusqu'au lendemain matin à 9h00, heure de Douala. Ce n'est pas une panne de l'application, et rien n'est perdu. Si cela arrive souvent, passez au plan au-dessus.</p>
+  <p><strong>Comment savoir combien j'utilise ?</strong> Ouvrez <strong>Paramètres › Mon compte › Abonnement</strong>. Vous y voyez votre plan en cours, vos 5 derniers plans, et deux barres qui montrent vos lectures et vos écritures du jour face à la limite de votre plan. Si la limite est atteinte, un message rouge vous l'indique, avec un lien vers cette page.</p>
+  <p><strong>Mes clients qui regardent mon catalogue utilisent-ils ma limite ?</strong> Non. Les visites de vos clients sur votre catalogue en ligne ne comptent pas dans votre limite.</p>
+  <p><strong>Que se passe-t-il à la fin de mon abonnement ?</strong> Votre compte passe en version gratuite (Clients, Dettes, Boutique). Toutes vos données sont gardées, et tout revient dès que vous renouvelez. Vous êtes prévenu la dernière semaine.</p>
+  <p><strong>Puis-je changer de plan en cours de route ?</strong> Oui. Demandez le nouveau plan depuis la page Tarifs ; l'administrateur l'active et vos données restent les mêmes.</p>
+  <p><strong>Si je passe à un plan plus petit, je perds mon magasin ?</strong> Non. Vous pouvez encore consulter votre magasin et vos dépôts, et vider leur stock. Seules les nouvelles opérations de ces pages sont bloquées.</p>
+  <p><strong>Mes données sont-elles en sécurité ?</strong> Oui. Et vos prix d'achat et bénéfices sont cachés derrière un code que vous seul connaissez.</p>
+</section>
+
+</body>
+</html>

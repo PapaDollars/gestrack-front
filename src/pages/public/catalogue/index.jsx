@@ -21,7 +21,6 @@ import ModalMessage from '@/pages/public/catalogue/modals/ModalMessage';
 import useTitrePage from '@/hooks/useTitrePage';
 import useManifestVitrine from '@/hooks/useManifestVitrine';
 import { useImageParDefautPrete } from '@/utils/imageParDefaut';
-import LiensLegaux from '@/pages/public/components/LiensLegaux';
 import LogoBoutique from '@/pages/public/components/LogoBoutique';
 import BarreNavigation from '@/pages/public/components/BarreNavigation';
 import VoletCategories from '@/pages/public/components/VoletCategories';
@@ -443,8 +442,7 @@ const CataloguePublic = () => {
           )}
           <div className="text-center py-3 mt-2" style={{ color: '#94a3b8', fontSize: 12 }}>
             <div className="mb-1">Prix et disponibilités indicatifs, fixés par la boutique.</div>
-            <div className="mb-2">Propulsé par <strong style={{ color: '#00d4aa' }}>GesTrack</strong></div>
-            <LiensLegaux avecContact={false} />
+            <div>Propulsé par <strong style={{ color: '#00d4aa' }}>GesTrack Business</strong></div>
           </div>
           {/* Place pour la barre du bas (mobile) */}
           <div className="d-md-none" style={{ height: 72 }} />

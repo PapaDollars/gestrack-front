@@ -6,12 +6,12 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import {
-  faCheck, faCrown, faEnvelope, faCopy, faSpinner, faGift, faLock, faStar, faArrowLeft, faTimes, faBuilding,
+  faCheck, faCrown, faEnvelope, faCopy, faSpinner, faGift, faLock, faStar, faArrowLeft, faTimes, faBuilding, faFilePdf, faDownload, faArrowDown,
 } from '@fortawesome/free-solid-svg-icons';
 import { toast } from 'react-toastify';
 import { plansAPI } from '@/services/api';
 import { useAuth } from '@/context/AuthContext';
-import { ROUTES, EMAIL_CONTACT, mailto } from '@/utils/url/frontend';
+import { ROUTES, EMAIL_CONTACT, mailto, DOC_GUIDE_PLANS } from '@/utils/url/frontend';
 import useTitrePage from '@/hooks/useTitrePage';
 import LiensLegaux from '@/pages/public/components/LiensLegaux';
 import BackToTop from '@/components/common/BackToTop';
@@ -43,6 +43,8 @@ const Tarifs = () => {
   const [erreur, setErreur] = useState(false);
   const [duree, setDuree] = useState('1mois');
   const [choix, setChoix] = useState(null); // code du plan choisi
+  // Encadré du guide des plans brièvement mis en avant après le défilement
+  const [guideMisEnAvant, setGuideMisEnAvant] = useState(false);
   const { utilisateur } = useAuth();
   const emailCompte = utilisateur?.email || '';
 
@@ -89,6 +91,13 @@ const Tarifs = () => {
     setTimeout(() => document.getElementById('votre-choix')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 50);
   };
 
+  // Bouton de l'en-tête : descend jusqu'au téléchargement du guide des plans et l'entoure un instant
+  const allerAuGuide = () => {
+    document.getElementById('guide-plans')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    setGuideMisEnAvant(true);
+    setTimeout(() => setGuideMisEnAvant(false), 1800);
+  };
+
   return (
     <div style={{ background: '#f8fafc', minHeight: '100vh' }}>
       {/* En-tête */}
@@ -101,6 +110,18 @@ const Tarifs = () => {
           Choisissez selon l'activité de votre commerce : le plan A.1 couvre la boutique ; A.2 et A.3 ajoutent le magasin de réserve et la page internet de vos produits,
           puis envoyez votre demande à l'administrateur.
         </p>
+        {/* Lien vers le guide des plans (PDF) plus bas : défile jusqu'au bouton de téléchargement */}
+        {donnees && (
+          <div className="mb-3">
+            <button type="button" onClick={allerAuGuide}
+              className="btn btn-sm rounded-pill px-3 d-inline-flex align-items-center gap-2"
+              style={{ background: 'rgba(255,255,255,0.12)', color: '#fff', border: '1px solid rgba(255,255,255,0.25)' }}>
+              <FontAwesomeIcon icon={faFilePdf} style={{ color: '#fca5a5' }} />
+              Télécharger le guide des plans pour plus de détails
+              <FontAwesomeIcon icon={faArrowDown} style={{ fontSize: 11 }} />
+            </button>
+          </div>
+        )}
         {/* Durée */}
         {donnees && (
           <div className="d-inline-flex flex-wrap justify-content-center gap-1 p-1 rounded-pill" style={{ background: 'rgba(255,255,255,0.1)' }}>
@@ -176,8 +197,26 @@ const Tarifs = () => {
             <p className="small text-muted text-center mt-3 mb-4 mx-auto" style={{ maxWidth: 720 }}>
               Les limites comptent les opérations faites par votre compte chaque jour : une <strong>lecture</strong> par
               élément affiché (un produit, un client, une facture…), une <strong>écriture</strong> par élément enregistré
-              ou modifié. Elles repartent de zéro chaque nuit à minuit.
+              ou modifié. Elles repartent de zéro chaque matin à 9h00 (heure de Douala).
             </p>
+
+            {/* Guide des plans en PDF : chaque plan expliqué simplement, avec des exemples */}
+            <div id="guide-plans" className="d-flex flex-column flex-sm-row align-items-sm-center gap-3 p-3 mb-4 rounded-4 mx-auto"
+              style={{ background: '#ecfdf5', border: '1px solid #a7f3d0', maxWidth: 720, scrollMarginTop: 16,
+                transition: 'box-shadow 0.3s', boxShadow: guideMisEnAvant ? '0 0 0 4px rgba(0,212,170,0.45)' : 'none' }}>
+              <FontAwesomeIcon icon={faFilePdf} style={{ fontSize: 30, color: '#dc2626' }} className="flex-shrink-0 d-none d-sm-block" />
+              <div className="flex-grow-1">
+                <div className="fw-bold" style={{ color: '#0f2027' }}>Les plans expliqués simplement</div>
+                <div className="small" style={{ color: '#475569' }}>
+                  Lectures, écritures, ce que chaque plan apporte en plus, avec des exemples. PDF, 12 pages.
+                </div>
+              </div>
+              <a href={DOC_GUIDE_PLANS} download="Plans GesTrack Business.pdf" target="_blank" rel="noopener noreferrer"
+                className="btn fw-semibold d-flex align-items-center justify-content-center gap-2 flex-shrink-0"
+                style={{ background: VERT, color: '#fff', borderRadius: 10 }}>
+                <FontAwesomeIcon icon={faDownload} /> Télécharger
+              </a>
+            </div>
 
             {/* Offre sur devis : bandeau (pas une 4e carte) — contact par e-mail, message prérempli */}
             <div className="d-flex flex-column flex-md-row align-items-md-center gap-3 p-4 mb-4 rounded-4"
@@ -270,7 +309,7 @@ const Tarifs = () => {
                 <div className="h-100 p-4 rounded-4" style={{ background: '#e0f2fe', color: '#075985' }}>
                   <h6 className="fw-bold d-flex align-items-center gap-2"><FontAwesomeIcon icon={faGift} /> Essai gratuit de {donnees.essai.jours} jours</h6>
                   <p className="small mb-0">
-                    Toutes les fonctionnalités, avec les limites du plan {donnees.essai.plan}, pour découvrir GesTrack
+                    Les pages du plan {donnees.essai.plan} (boutique, magasin, factures, catalogue…), avec {nombre(donnees.essai.lectures || 1000)} lectures et {nombre(donnees.essai.ecritures || 200)} écritures par jour, pour découvrir GesTrack
                     avant de choisir. Activé par l'administrateur à la création du compte.
                   </p>
                 </div>

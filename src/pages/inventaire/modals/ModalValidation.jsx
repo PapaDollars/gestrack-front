@@ -8,6 +8,7 @@ import { inventairesAPI, produitsAPI } from '@/services/api';
 import { useParametres } from '@/context/ParametresContext';
 import ModalConfirmation from '@/components/common/ModalConfirmation';
 import AutocompleteFiltre from '@/components/common/AutocompleteFiltre';
+import useIsMobile from '@/hooks/useIsMobile';
 import { imprimerRapportInventaire } from '@/utils/pdfTemplates';
 import {
   LIEUX, STATUTS, dansPerimetre, statutDe, comptageDe, progression, formatPs, formatEcart, lignesRapport,
@@ -15,6 +16,9 @@ import {
 
 // onRecompter(produitId) : fermer et rouvrir ce produit pour le compter à nouveau
 // onCorrige(produitId, comptage) : un produit vient d'être corrigé seul (« Corriger maintenant »)
+// Boutons Recompter / Valider des lignes, sur mobile
+const STYLE_BOUTON_MOBILE = { fontSize: 11.5, padding: '2px 8px' };
+
 const ModalValidation = ({ session, produits, onFermer, onValide, onRecompter, onCorrige }) => {
   const { formatMontant, parametres, setParametres } = useParametres();
   const totaux = useMemo(() => progression(session, produits), [session, produits]);
@@ -25,6 +29,8 @@ const ModalValidation = ({ session, produits, onFermer, onValide, onRecompter, o
   const restants = totaux.total - totaux.faits;
   // Filtre par catégorie : la liste des écarts et la valeur des pertes de cette catégorie
   const [categorie, setCategorie] = useState('');
+  // Mobile : lignes de la liste des écarts plus compactes (le reste de la fenêtre garde sa taille)
+  const isMobile = useIsMobile();
   const categories = useMemo(() => [...new Set(enEcart.map(e => e.p.categorie || 'Sans catégorie'))]
     .sort((a, b) => a.localeCompare(b, 'fr')), [enEcart]);
   // Filtre : tous les écarts, ceux à valider, ou ceux déjà validés un par un
@@ -202,33 +208,33 @@ const ModalValidation = ({ session, produits, onFermer, onValide, onRecompter, o
                 )}
                 {ecartsAffiches.map(({ p, c, statut }) => (
                   // Grand écran : une ligne. Mobile : nom et détail en entier en haut, écart et boutons dessous
-                  <div key={p.id} className="d-flex align-items-center flex-wrap column-gap-2 row-gap-2 px-3 py-2 rounded-3 flex-shrink-0"
+                  <div key={p.id} className={`d-flex align-items-center flex-wrap column-gap-2 rounded-3 flex-shrink-0 ${isMobile ? 'px-2 py-1 row-gap-1' : 'px-3 py-2 row-gap-2'}`}
                     style={{
                       background: c.applique ? 'rgba(22,163,74,0.08)' : 'var(--bs-body-bg)',
                       border: c.applique ? '1px solid rgba(22,163,74,0.35)' : '1px solid var(--bs-border-color)',
                       boxShadow: '0 1px 2px rgba(15,23,42,0.06)',
                     }}>
                     <div className="min-w-0" style={{ flex: '1 1 260px' }}>
-                      <div className="fw-semibold" style={{ color: 'var(--bs-body-color)', lineHeight: 1.3 }}>{p.nom}</div>
-                      <div className="small text-muted">
+                      <div className="fw-semibold" style={{ color: 'var(--bs-body-color)', lineHeight: 1.3, fontSize: isMobile ? 13 : undefined }}>{p.nom}</div>
+                      <div className="small text-muted" style={isMobile ? { fontSize: 11.5, lineHeight: 1.35 } : undefined}>
                         Attendu {formatPs(p, c.theorique)} · compté {formatPs(p, c.compte)}{c.par ? <> · par <strong>{c.par}</strong></> : ''}
                       </div>
                     </div>
                     <div className="d-flex align-items-center gap-2 ms-auto flex-shrink-0">
-                    <span className="badge" style={{ background: STATUTS[statut].clair, color: STATUTS[statut].fonce, fontSize: 13 }}>
+                    <span className="badge" style={{ background: STATUTS[statut].clair, color: STATUTS[statut].fonce, fontSize: isMobile ? 11 : 13 }}>
                       {formatEcart(p, c.compte - c.theorique)}
                     </span>
                     {c.applique ? (
-                      <span className="badge flex-shrink-0" style={{ background: '#dcfce7', color: '#15803d', fontSize: 12 }}>Validé ✓</span>
+                      <span className="badge flex-shrink-0" style={{ background: '#dcfce7', color: '#15803d', fontSize: isMobile ? 10.5 : 12 }}>Validé ✓</span>
                     ) : (
                       <div className="d-flex gap-1 flex-shrink-0">
                         {onRecompter && (
-                          <button type="button" className="btn btn-sm btn-light" onClick={() => onRecompter(p.id)}
+                          <button type="button" className="btn btn-sm btn-light" onClick={() => onRecompter(p.id)} style={isMobile ? STYLE_BOUTON_MOBILE : undefined}
                             title="Rouvrir ce produit et le compter à nouveau">
                             Recompter
                           </button>
                         )}
-                        <button type="button" className="btn btn-sm text-white" style={{ background: '#00a881' }}
+                        <button type="button" className="btn btn-sm text-white" style={{ background: '#00a881', ...(isMobile ? STYLE_BOUTON_MOBILE : {}) }}
                           onClick={() => setACorriger(p)} title="Valider ce seul produit : son stock est corrigé tout de suite, l'inventaire reste ouvert">
                           Valider
                         </button>

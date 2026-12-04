@@ -97,7 +97,7 @@ const AdminDashboard = () => {
         <div className="card border-0 shadow-sm mb-4" style={{ borderRadius: 14 }}>
           <div className="card-body p-3 p-md-4">
             <div className="fw-semibold mb-2" style={{ color: 'var(--bs-body-color)' }}>
-              Quota Firebase aujourd'hui <span className="small text-muted fw-normal">(remis à zéro à minuit heure du Pacifique)</span>
+              Quota Firebase aujourd'hui <span className="small text-muted fw-normal">(remis à zéro vers 9h00, heure de Douala)</span>
             </div>
             <div className="row g-3">
               {['lectures', 'ecritures', 'suppressions'].map(cle => {

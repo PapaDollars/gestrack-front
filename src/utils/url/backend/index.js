@@ -151,6 +151,7 @@ export const ENDPOINTS = {
     diffuser:         '/admin/diffuser',
     vitrines:         '/admin/vitrines',
     journal:          '/admin/journal',
+    utilisationGlobale: '/admin/utilisation',
   },
 };
 

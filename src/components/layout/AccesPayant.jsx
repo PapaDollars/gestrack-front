@@ -4,7 +4,7 @@
 import React, { useState } from 'react';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import {
-  faHourglassHalf, faBan, faLock, faEnvelope, faSignOutAlt, faTimes, faCrown, faRedo, faTags,
+  faHourglassHalf, faGaugeHigh, faBan, faLock, faEnvelope, faSignOutAlt, faTimes, faCrown, faRedo, faTags,
 } from '@fortawesome/free-solid-svg-icons';
 import { useAuth } from '@/context/AuthContext';
 import { Link } from 'react-router-dom';
@@ -149,6 +149,25 @@ export const BandeauLimite = ({ acces }) => {
       <button className="btn btn-sm p-1" style={{ color: 'inherit' }} onClick={masquer} title="Masquer">
         <FontAwesomeIcon icon={faTimes} />
       </button>
+    </div>
+  );
+};
+
+// Bandeau « Limite du jour atteinte » : reste affiché (au-dessus de chaque page) tant que la
+// limite du plan est atteinte, pour que le client comprenne que ce n'est pas une panne.
+// Lien vers Paramètres › Abonnement (consommation du jour).
+export const BandeauQuota = ({ visible }) => {
+  if (!visible) return null;
+  return (
+    <div className="d-flex align-items-center gap-2 px-3 py-2 mb-3 flex-wrap"
+      style={{ borderRadius: 12, background: '#fee2e2', color: '#991b1b', fontSize: 'var(--txt-base)' }}>
+      <FontAwesomeIcon icon={faGaugeHigh} />
+      <span className="flex-grow-1">
+        <strong>Limite du jour de votre plan atteinte.</strong> Ce n'est pas une panne : l'application reprend normalement demain à 9h00.
+      </span>
+      <Link to={ROUTES.abonnement} className="btn btn-sm text-white" style={{ background: '#dc2626', borderRadius: 8 }}>
+        Voir ma consommation
+      </Link>
     </div>
   );
 };

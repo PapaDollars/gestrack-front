@@ -22,7 +22,9 @@ const TYPES_NOTIF = {
 };
 
 const Notifications = () => {
-  const isMobile = useIsMobile(); // eslint-disable-line no-unused-vars
+  // Mobile : cartes un niveau plus petites (texte, pastille, boutons, marges)
+  const isMobile = useIsMobile();
+  const petit = isMobile ? 'var(--txt-xs)' : 'var(--txt-sm)';
   const [notifications, setNotifications] = useState([]);
   const [chargement, setChargement] = useState(true);
 
@@ -93,7 +95,7 @@ const Notifications = () => {
           Aucune notification
         </div>
       ) : (
-        <div className="d-flex flex-column gap-3">
+        <div className={`d-flex flex-column ${isMobile ? 'gap-2' : 'gap-3'}`}>
           {notifications.map((notif) => {
             const type = TYPES_NOTIF[notif.type];
             return (
@@ -106,36 +108,36 @@ const Notifications = () => {
                 background: notif.lu ? 'var(--bs-card-bg)' : '#abe2d7',
               }}
             >
-              <div className="card-body p-3 d-flex align-items-start gap-3">
+              <div className={`card-body d-flex align-items-start ${isMobile ? 'p-2 px-3 gap-2' : 'p-3 gap-3'}`}>
                 <div className="d-flex align-items-center justify-content-center rounded-circle flex-shrink-0"
-                  style={{ width: 42, height: 42, background: type?.fond || '#eff8ef' }}>
-                  <FontAwesomeIcon icon={type?.icon || faFileInvoiceDollar} style={{ color: type?.couleur || '#d97706', fontSize: 'var(--txt-xl)' }} />
+                  style={{ width: isMobile ? 32 : 42, height: isMobile ? 32 : 42, background: type?.fond || '#eff8ef' }}>
+                  <FontAwesomeIcon icon={type?.icon || faFileInvoiceDollar} style={{ color: type?.couleur || '#d97706', fontSize: isMobile ? 'var(--txt-md)' : 'var(--txt-xl)' }} />
                 </div>
                 <div className="flex-grow-1">
-                  <div className="fw-semibold small mb-1" style={{ color: 'var(--bs-body-color)' }}>{type ? type.titre : notif.clientNom}</div>
-                  <div className="text-muted small mb-2" style={{ whiteSpace: 'pre-line' }}>{notif.message}</div>
+                  <div className="fw-semibold small mb-1" style={{ color: 'var(--bs-body-color)', ...(isMobile && { fontSize: 'var(--txt-sm)' }) }}>{type ? type.titre : notif.clientNom}</div>
+                  <div className={`text-muted small ${isMobile ? 'mb-1' : 'mb-2'}`} style={{ whiteSpace: 'pre-line', ...(isMobile && { fontSize: 'var(--txt-xs)', lineHeight: 1.4 }) }}>{notif.message}</div>
                   <div className="d-flex align-items-center justify-content-between flex-wrap gap-2">
                     <div className="d-flex gap-2">
                       {!type && notif.clientId && (
                         <Link to={ROUTES.dettesClient(notif.clientId)} className="btn btn-sm"
-                          style={{ background: '#00d4aa', color: '#fff', fontSize: 'var(--txt-sm)' }}>
+                          style={{ background: '#00d4aa', color: '#fff', fontSize: petit, ...(isMobile && { padding: '1px 8px' }) }}>
                           Voir les dettes
                         </Link>
                       )}
                       {type && lienInterne(notif.lien) && (
                         <Link to={lienInterne(notif.lien)} className="btn btn-sm"
-                          style={{ background: type.couleur, color: '#fff', fontSize: 'var(--txt-sm)' }}>
+                          style={{ background: type.couleur, color: '#fff', fontSize: petit, ...(isMobile && { padding: '1px 8px' }) }}>
                           Ouvrir
                         </Link>
                       )}
                       {!notif.lu && (
-                        <button className="btn btn-sm btn-light" style={{ fontSize: 'var(--txt-sm)' }}
+                        <button className="btn btn-sm btn-light" style={{ fontSize: petit, ...(isMobile && { padding: '1px 8px' }) }}
                           onClick={() => marquerLu(notif.id)}>
                           <FontAwesomeIcon icon={faCheck} className="me-1" />Lu
                         </button>
                       )}
                     </div>
-                    <span className="text-muted" style={{ fontSize: 'var(--txt-sm)' }}>{fmtDH(notif.createdAt)}</span>
+                    <span className="text-muted" style={{ fontSize: petit }}>{fmtDH(notif.createdAt)}</span>
                   </div>
                 </div>
               </div>

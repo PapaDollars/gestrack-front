@@ -4,7 +4,7 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faCrown, faTimes, faTags, faEnvelope, faGaugeHigh } from '@fortawesome/free-solid-svg-icons';
+import { faCrown, faTimes, faTags, faEnvelope, faGaugeHigh, faFileInvoiceDollar } from '@fortawesome/free-solid-svg-icons';
 import { ROUTES, EMAIL_CONTACT, mailto } from '@/utils/url/frontend';
 
 const ModalPasserPro = ({ detail = {}, onFermer }) => {
@@ -32,6 +32,13 @@ const ModalPasserPro = ({ detail = {}, onFermer }) => {
               <div className="small mb-3 p-2 rounded-3" style={{ background: 'var(--bs-secondary-bg)', color: 'var(--bs-body-color)' }}>
                 Aujourd'hui : {detail.usage.lectures} / {detail.limites.lectures} lectures · {detail.usage.ecritures} / {detail.limites.ecritures} écritures
               </div>
+            )}
+            {quota && (
+              <Link to={ROUTES.abonnement} onClick={onFermer}
+                className="btn text-white w-100 d-flex align-items-center justify-content-center gap-2 mb-3"
+                style={{ background: '#d97706', borderRadius: 10 }}>
+                <FontAwesomeIcon icon={faFileInvoiceDollar} /> Voir ma consommation du jour
+              </Link>
             )}
             <ol className="text-start small mb-3 ps-3" style={{ color: 'var(--bs-body-color)' }}>
               <li>Choisissez votre plan sur la page des tarifs ;</li>

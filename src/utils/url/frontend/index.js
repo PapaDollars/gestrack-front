@@ -2,6 +2,11 @@
 // et les liens absolus partagés (catalogue, boutique publique, emails).
 // Pour changer une URL, la modifier ici uniquement.
 
+// ── Documents à télécharger (dossier public/docs) ────────────────────────────
+// Guide des plans expliqué simplement (exporté depuis le document Claude Docs, à remplacer
+// par la nouvelle version à chaque changement des plans)
+export const DOC_GUIDE_PLANS = '/docs/plans-gestrack-business.pdf';
+
 // ── Pages ────────────────────────────────────────────────────────────────────
 export const ROUTES = {
   // Public
@@ -39,6 +44,8 @@ export const ROUTES = {
   parametres:       '/parametres',
   // Onglet précis des paramètres (ex. 'compte-profil', 'compte-securite')
   parametresOnglet: (onglet) => `/parametres?onglet=${onglet}`,
+  // Paramètres › Abonnement : plan en cours, utilisation du jour, derniers plans
+  abonnement:       '/parametres?onglet=abonnement',
   statistiques:     '/statistiques',
   notifications:    '/notifications',
   messages:         '/messages',
@@ -52,6 +59,7 @@ export const ROUTES = {
   adminModeration:   '/admin/moderation',
   adminVitrines:     '/admin/vitrines',
   adminJournal:      '/admin/journal',
+  adminUtilisation:  '/admin/utilisation',
 };
 
 // ── Motifs de routes (paramètres React Router) — utilisés seulement dans App.jsx ──

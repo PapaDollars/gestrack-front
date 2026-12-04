@@ -67,6 +67,7 @@ const AdminUtilisateurs = pageDifferee(() => import('@/pages/admin/utilisateurs'
 const AdminModeration = pageDifferee(() => import('@/pages/admin/moderation'));
 const AdminVitrines = pageDifferee(() => import('@/pages/admin/vitrines'));
 const AdminJournal = pageDifferee(() => import('@/pages/admin/journal'));
+const AdminUtilisation = pageDifferee(() => import('@/pages/admin/utilisation'));
 
 function App() {
 
@@ -164,6 +165,7 @@ function App() {
               <Route path={ROUTES.adminModeration} element={<AdminModeration />} />
               <Route path={ROUTES.adminVitrines} element={<AdminVitrines />} />
               <Route path={ROUTES.adminJournal} element={<AdminJournal />} />
+              <Route path={ROUTES.adminUtilisation} element={<AdminUtilisation />} />
             </Route>
 
             {/* Redirection des routes inconnues */}

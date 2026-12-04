@@ -19,6 +19,7 @@ import SectionVitrine from '@/pages/parametres/vitrine';
 import SectionImages from '@/pages/parametres/images';
 import SectionExport from '@/pages/parametres/exports';
 import SectionDepots from '@/pages/parametres/depots';
+import Abonnement from '@/pages/parametres/abonnement';
 
 // Libellés de l'onglet affiché : [parent, sous-onglet] ou [onglet]
 const cheminOnglet = (id) => {
@@ -34,7 +35,7 @@ const Parametres = () => {
   // Onglet dans l'adresse (?onglet=compte-profil…) : lien direct depuis la barre du haut, et
   // l'onglet reste affiché après actualisation de la page
   const [params, setParams] = useSearchParams();
-  const onglet = params.get('onglet') || 'apparence';
+  const onglet = params.get('onglet') || 'compte-profil';
   const setOnglet = (id) => setParams({ onglet: id }, { replace: true });
   const [menuMobileOuvert, setMenuMobileOuvert] = useState(false);
   const isMobile = useIsMobile(768);
@@ -49,6 +50,7 @@ const Parametres = () => {
     'apparence':       <Apparences />,
     'compte-profil':   <Profil />,
     'compte-securite': <Securite />,
+    'abonnement':      <Abonnement />,
     'application':     <Applications />,
     'rappels':         <Rappels />,
     'factures':        <ParametresFactures />,
@@ -125,7 +127,7 @@ const Parametres = () => {
         <div style={{ flex: '1 1 0%', minHeight: 0, overflow: 'hidden' }}>
           {/* paddingBottom : un peu d'air sous les boutons en bas de chaque onglet */}
           <div style={{ height: '100%', overflowY: 'auto', overflowX: 'hidden', minHeight: 0, paddingBottom: '1.5rem' }}>
-            {contenus[onglet] || contenus.apparence}
+            {contenus[onglet] || contenus['compte-profil']}
           </div>
         </div>
       </div>

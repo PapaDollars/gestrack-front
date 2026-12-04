@@ -11,7 +11,7 @@ import { EMAIL_CONTACT } from '@/utils/url/frontend';
 export const PREMIERS_PAS = [
   {
     titre: 'Réglez votre compte',
-    texte: 'Ouvrez Paramètres (en bas du menu). Dans « Mon compte › Profils », vérifiez votre nom. Dans « Apparences », choisissez la devise et le thème. Dans « Mon compte › Sécurités », créez votre code : il cache vos prix d\'achat et vos bénéfices aux personnes qui utilisent votre téléphone.',
+    texte: 'Ouvrez Paramètres (en bas du menu). Dans « Mon compte › Profil », vérifiez votre nom. Dans « Apparences », choisissez la devise et le thème. Dans « Mon compte › Sécurité », créez votre code : il cache vos prix d\'achat et vos bénéfices aux personnes qui utilisent votre téléphone.',
   },
   {
     titre: 'Ajoutez vos produits',
@@ -240,18 +240,19 @@ export const RUBRIQUES = [
     id: 'parametres', icon: faCog, color: '#6b7280', titre: 'Paramètres',
     a_quoi_ca_sert: 'Régler l\'application selon vos besoins.',
     etapes: [
-      'Apparences : thème clair ou sombre, devise des montants, ordre des blocs du tableau de bord.',
-      'Mon compte : Profils (vos informations) et Sécurités (mot de passe de connexion et code qui protège les prix d\'achat).',
-      'Applications : installer GesTrack sur votre téléphone ou ordinateur, comme une vraie application.',
-      'Rappels : au bout de combien de jours une dette est considérée en retard.',
+      'Mon compte : Profil (vos informations), Sécurité (mot de passe de connexion et code qui protège les prix d\'achat) et Abonnement (votre plan, votre utilisation du jour et vos derniers plans).',
       'Factures : le texte imprimé en bas de vos factures.',
       'Dépôts : vos magasins de réserve (plan A.3), voir la rubrique Dépôts.',
       'Sites vitrine : votre catalogue en ligne, votre logo et les réponses WhatsApp.',
-      'Galeries : les images que vous avez importées ; celles qui ne servent plus peuvent être supprimées.',
+      'Galeries : les images que vous avez importées (offre sur devis) ; celles qui ne servent plus peuvent être supprimées.',
+      'Rappels : au bout de combien de jours une dette est considérée en retard.',
       'Exports : télécharger la liste de vos clients ou de vos produits.',
+      'Applications : installer GesTrack sur votre téléphone ou ordinateur, comme une vraie application.',
+      'Apparences : thème clair ou sombre, devise des montants, ordre des blocs du tableau de bord.',
     ],
     astuces: [
       'Le bouton « Enregistrer » reste gris tant que rien n\'a changé, et devient vert dès qu\'une modification est faite.',
+      'Un message « Limite du jour atteinte » n\'est pas une panne : votre plan a atteint son maximum du jour. Voyez où vous en êtes dans Mon compte › Abonnement ; tout reprend à 9h00.',
     ],
   },
 ];
@@ -310,7 +311,7 @@ export const FAQ_ITEMS = [
   },
   {
     q: 'J\'ai oublié mon code des prix, que faire ?',
-    a: 'Dans Paramètres › Mon compte › Sécurités, changez le code et choisissez « code oublié » : votre mot de passe de connexion remplace l\'ancien code.',
+    a: 'Dans Paramètres › Mon compte › Sécurité, changez le code et choisissez « code oublié » : votre mot de passe de connexion remplace l\'ancien code.',
   },
   {
     q: 'Puis-je utiliser GesTrack sans internet ?',

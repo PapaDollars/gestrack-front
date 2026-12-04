@@ -4,24 +4,28 @@ import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import {
   faStore, faImages, faPalette, faBell, faFileExport, faChevronDown,
   faChevronUp, faMobileAlt, faUsers, faReceipt, faUserCircle, faUser, faShieldAlt, faWarehouse,
+  faCrown,
 } from '@fortawesome/free-solid-svg-icons';
 
+// Ordre : du plus personnel au moins utilisé (compte et abonnement, réglages du travail de tous
+// les jours, ce que voient les clients, outils, puis ce qu'on règle une fois)
 export const ONGLETS = [
-  { id: 'apparence',   label: 'Apparences',   icon: faPalette },
   { id: 'compte',      label: 'Mon compte',  icon: faUserCircle, enfants: [
-    { id: 'compte-profil',   label: 'Profils',   icon: faUser },
-    { id: 'compte-securite', label: 'Sécurités', icon: faShieldAlt },
+    { id: 'compte-profil',   label: 'Profil',     icon: faUser },
+    { id: 'compte-securite', label: 'Sécurité',   icon: faShieldAlt },
+    { id: 'abonnement',      label: 'Abonnement', icon: faCrown },
   ] },
-  { id: 'application', label: 'Applications', icon: faMobileAlt },
-  { id: 'rappels',     label: 'Rappels',      icon: faBell },
   { id: 'factures',    label: 'Factures',     icon: faReceipt },
   { id: 'depots',      label: 'Dépôts',       icon: faWarehouse },
   { id: 'vitrine',     label: 'Sites vitrine', icon: faStore },
   { id: 'images',      label: 'Galeries',     icon: faImages },
+  { id: 'rappels',     label: 'Rappels',      icon: faBell },
   { id: 'export',      label: 'Exports',      icon: faFileExport, enfants: [
     { id: 'export-clients',  label: 'Listes clients',  icon: faUsers },
     { id: 'export-produits', label: 'Listes produits', icon: faStore },
   ] },
+  { id: 'application', label: 'Applications', icon: faMobileAlt },
+  { id: 'apparence',   label: 'Apparences',   icon: faPalette },
 ];
 
 // onChoisir(id) est appelé quand un onglet (ou un sous-onglet) est sélectionné

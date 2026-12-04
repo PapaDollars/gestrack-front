@@ -6,7 +6,7 @@ import Navbar from './Navbar';
 import Footer from './Footer';
 import BarreMobile, { HAUTEUR_BARRE_MOBILE } from './BarreMobile';
 import { notificationsAPI, messagesAPI, profilAPI, dettesAPI, fournisseursAPI } from '@/services/api';
-import { EcranAccesBloque, BandeauEssai, BandeauLimite } from './AccesPayant';
+import { EcranAccesBloque, BandeauEssai, BandeauLimite, BandeauQuota } from './AccesPayant';
 import ModalPasserPro from './ModalPasserPro';
 import { estModeLimite, pageAutoriseeGratuit, pageExcluePlan, EVT_PASSER_PRO, estForfaitPayant } from '@/utils/acces';
 import { useParametres } from '@/context/ParametresContext';
@@ -27,7 +27,7 @@ const Layout = () => {
   // Badges du menu : dettes en cours (en cours + en retard) et commandes fournisseurs en cours
   const [nbDettes, setNbDettes] = useState(0);
   const [nbCommandes, setNbCommandes] = useState(0);
-  const { pathname } = useLocation();
+  const { pathname, search } = useLocation();
   const navigate = useNavigate();
   const pageQuittee = useRef(null);
   // Accès payant : { statutAcces, mode, limites, usage, autorise, code } — null tant que non connu
@@ -35,6 +35,9 @@ const Layout = () => {
   const modeLimite = estModeLimite(acces);
   // Fenêtre « Passer à la version Pro » (detail : réponse du serveur), null = fermée
   const [passerPro, setPasserPro] = useState(null);
+  // Limite du jour du plan atteinte (réponse QUOTA_JOUR, ou compteur du profil) : bandeau
+  // permanent avec un lien vers Paramètres › Abonnement, jusqu'au rechargement de la page
+  const [quotaAtteint, setQuotaAtteint] = useState(false);
 
   useEffect(() => {
     const minuteur = setTimeout(prechargerPagesApplication, DELAI_PRECHARGEMENT);
@@ -81,13 +84,20 @@ const Layout = () => {
   }, [modeLimite, pathname, acces]); // eslint-disable-line
 
   useEffect(() => {
-    const ouvrir = (e) => setPasserPro(e.detail || {});
+    const ouvrir = (e) => {
+      setPasserPro(e.detail || {});
+      if (e.detail?.code === 'QUOTA_JOUR') setQuotaAtteint(true);
+    };
     window.addEventListener(EVT_PASSER_PRO, ouvrir);
     return () => window.removeEventListener(EVT_PASSER_PRO, ouvrir);
   }, []);
 
   useEffect(() => {
-    profilAPI.get().then(({ data }) => setAcces(data?.acces || null)).catch(() => {});
+    profilAPI.get().then(({ data }) => {
+      const a = data?.acces || null;
+      setAcces(a);
+      if (a?.limites && a?.usage && (a.usage.lectures >= a.limites.lectures || a.usage.ecritures >= a.limites.ecritures)) setQuotaAtteint(true);
+    }).catch(() => {});
     // Le serveur refuse une requête (compte en attente / expiré / bloqué) → écran de blocage
     const surRefus = (e) => setAcces(prev => ({ ...(prev || {}), ...e.detail, autorise: false }));
     window.addEventListener('gestrack:acces-refuse', surRefus);
@@ -181,6 +191,8 @@ const Layout = () => {
             <>
               <BandeauEssai acces={acces} />
               <BandeauLimite acces={acces} />
+              {/* Pas sur la page Abonnement, qui l'explique déjà */}
+              <BandeauQuota visible={quotaAtteint && !(pathname === ROUTES.parametres && search.includes('onglet=abonnement'))} />
               <div style={{ flex: 1, minHeight: 0 }}>
                 <Suspense fallback={<EcranChargement enPage />}>
                   <Outlet context={{ setNbNotifs, setNbMessages, acces }} />

@@ -3,7 +3,7 @@ import { NavLink, Outlet, useNavigate, useLocation } from 'react-router-dom';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import {
   faShieldAlt, faChartBar, faUsers, faFlag,
-  faStore, faClipboardList, faSignOutAlt, faBars, faTimes,
+  faStore, faClipboardList, faSignOutAlt, faBars, faTimes, faGaugeHigh,
 } from '@fortawesome/free-solid-svg-icons';
 import { useAuth } from '@/context/AuthContext';
 import useIsMobile from '@/hooks/useIsMobile';
@@ -14,6 +14,7 @@ import { ROUTES } from '@/utils/url/frontend';
 const NAV = [
   { to: ROUTES.admin,              label: 'Tableau de bord', icon: faChartBar,    exact: true },
   { to: ROUTES.adminUtilisateurs, label: 'Utilisateurs',    icon: faUsers },
+  { to: ROUTES.adminUtilisation,  label: 'Utilisation',     icon: faGaugeHigh },
   { to: ROUTES.adminModeration,   label: 'Modération',      icon: faFlag },
   { to: ROUTES.adminVitrines,     label: 'Vitrines',        icon: faStore },
   { to: ROUTES.adminJournal,      label: 'Journal',         icon: faClipboardList },
