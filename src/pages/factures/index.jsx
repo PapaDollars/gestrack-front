@@ -12,7 +12,8 @@ import ModalFacture from '@/pages/factures/modals/ModalFacture';
 import ModalDetailFacture from '@/pages/factures/modals/ModalDetailFacture';
 import ModalRemiseFacture from '@/pages/factures/modals/ModalRemiseFacture';
 import { resteAPayer } from '@/utils/factures';
-import { libellePayee } from '@/pages/factures/constants';
+import { libellePayee, dateCourteFacture } from '@/pages/factures/constants';
+import useIsMobile from '@/hooks/useIsMobile';
 import useDepots, { nomDepot } from '@/hooks/useDepots';
 
 const PAR_PAGE = 50;
@@ -21,6 +22,8 @@ const PAR_PAGE = 50;
 const Factures = () => {
   const { formatMontant } = useParametres();
   const [searchParams, setSearchParams] = useSearchParams();
+  // Mobile : liste des factures un niveau plus petite, avec la date sur la ligne des produits
+  const isMobile = useIsMobile();
 
   const [clients, setClients]   = useState([]);
   const [produits, setProduits] = useState([]);
@@ -237,22 +240,24 @@ const Factures = () => {
             )}
             {facturesPag.map((f, i) => (
               <div key={f.id}
-                className="d-flex align-items-center gap-2 px-2 px-sm-4 py-2"
+                className={`d-flex align-items-center gap-2 px-2 px-sm-4 ${isMobile ? '' : 'py-2'}`}
                 style={{
                   borderBottom: i < facturesPag.length - 1 ? '1px solid var(--bs-border-color)' : 'none',
+                  // Mobile : un peu d'air entre les factures (pas de classe py-2 : son !important l'emporterait)
+                  ...(isMobile && { paddingTop: 10, paddingBottom: 10 }),
                   cursor: 'pointer',
                 }}
                 onClick={() => setFactureDetail(f)}>
                 {/* Icône */}
                 <div className="d-flex align-items-center justify-content-center rounded-circle flex-shrink-0"
-                  style={{ width: 34, height: 34, background: '#e8f5f3' }}>
-                  <FontAwesomeIcon icon={faReceipt} style={{ color: '#00a881', fontSize: 'var(--txt-lg)' }} />
+                  style={{ width: isMobile ? 28 : 34, height: isMobile ? 28 : 34, background: '#e8f5f3' }}>
+                  <FontAwesomeIcon icon={faReceipt} style={{ color: '#00a881', fontSize: isMobile ? 'var(--txt-base)' : 'var(--txt-lg)' }} />
                 </div>
 
                 {/* Infos principales */}
                 <div className="flex-grow-1 min-w-0">
                   {/* Numéro — toujours visible */}
-                  <div className="fw-semibold" style={{ color: 'var(--bs-body-color)' }}>
+                  <div className="fw-semibold" style={{ color: 'var(--bs-body-color)', ...(isMobile && { fontSize: 'var(--txt-base)', lineHeight: 1.3 }) }}>
                     {f.numero}
                     {/* Nom client — même ligne sur desktop */}
                     <span className="text-muted fw-normal ms-1 d-none d-sm-inline">
@@ -262,15 +267,17 @@ const Factures = () => {
                     </span>
                   </div>
                   {/* Nom client — ligne séparée sur mobile */}
-                  <div className="text-muted d-sm-none text-truncate" style={{ fontSize: 'var(--txt-base)' }}>
+                  <div className="text-muted d-sm-none text-truncate" style={{ fontSize: 'var(--txt-sm)', lineHeight: 1.3 }}>
                     {(f.clientPrenom || f.clientNom)
                       ? `${f.clientPrenom || ''} ${f.clientNom || ''}`.trim()
                       : 'Client non renseigné'}
                   </div>
                   {/* Sous-infos */}
                   <div className="d-flex align-items-center gap-2">
-                    <span className="text-muted" style={{ fontSize: 'var(--txt-sm)' }}>
+                    <span className="text-muted" style={{ fontSize: isMobile ? 'var(--txt-xs)' : 'var(--txt-sm)' }}>
                       {(f.lignes || []).length} produit(s)
+                      {/* Mobile : date courte sur la même ligne (la carte garde 3 lignes) */}
+                      {isMobile && f.createdAt && <> · {dateCourteFacture(f.createdAt)}</>}
                     </span>
                     <span className="text-muted d-none d-sm-inline" style={{ fontSize: 'var(--txt-sm)' }}>
                       · {fmtDH(f.createdAt)}
@@ -280,8 +287,8 @@ const Factures = () => {
 
                 {/* Montant + statut */}
                 <div className="text-end flex-shrink-0">
-                  <div className="fw-bold" style={{ color: '#1d4ed8' }}>{formatMontant(f.montantTotal)}</div>
-                  <div style={{ fontSize: 'var(--txt-sm)', color: resteAPayer(f) > 0 ? '#ea580c' : '#16a34a' }}>
+                  <div className="fw-bold" style={{ color: '#1d4ed8', ...(isMobile && { fontSize: 'var(--txt-md)' }) }}>{formatMontant(f.montantTotal)}</div>
+                  <div style={{ fontSize: isMobile ? 'var(--txt-xs)' : 'var(--txt-sm)', color: resteAPayer(f) > 0 ? '#ea580c' : '#16a34a' }}>
                     {resteAPayer(f) > 0 ? `Reste : ${formatMontant(resteAPayer(f))}` : `✓ ${libellePayee(f.moyensPaiement)}`}
                   </div>
                 </div>

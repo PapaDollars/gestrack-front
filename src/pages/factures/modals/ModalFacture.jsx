@@ -7,6 +7,7 @@ import { sousUnites, psParUnite } from '@/services/unites';
 import { useParametres } from '@/context/ParametresContext';
 import { toast } from 'react-toastify';
 import ModalConfirmation from '@/components/common/ModalConfirmation';
+import TableauRupture from '@/pages/factures/components/TableauRupture';
 import { MOYENS } from '@/pages/factures/constants';
 import RepartitionPaiement, { calculerRepartition } from '@/components/common/RepartitionPaiement';
 import RechercheClient from '@/pages/factures/components/RechercheClient';
@@ -261,11 +262,9 @@ const ModalFacture = ({ factureToEdit = null, clients, produits, onFermer, onSuc
         setConfirmDoublon({ message: err.response.data.message, payload });
       } else if (err.response?.status === 409 && err.response?.data?.ruptureStock) {
         const lignesInsuffisantes = err.response.data.lignesInsuffisantes || [];
-        const liste = lignesInsuffisantes
-          .map(l => `${l.nom} (${l.stockDisponible} disponible${l.stockDisponible > 1 ? 's' : ''}, ${l.quantiteDemandee} demandé${l.quantiteDemandee > 1 ? 's' : ''})`)
-          .join(', ');
+        const n = lignesInsuffisantes.length;
         setConfirmRupture({
-          message: `Stock insuffisant pour : ${liste}. Voulez-vous enregistrer la facture sans ces produits ?`,
+          message: `Stock insuffisant pour ${n > 1 ? `${n} produits` : 'ce produit'}. Voulez-vous enregistrer la facture sans ${n > 1 ? 'ces produits' : 'ce produit'} ?`,
           lignesInsuffisantes, payload,
         });
       } else {
@@ -644,10 +643,11 @@ const ModalFacture = ({ factureToEdit = null, clients, produits, onFermer, onSuc
     {confirmRupture && (
       <ModalConfirmation
         message={confirmRupture.message}
+        details={<TableauRupture lignes={confirmRupture.lignesInsuffisantes} />}
         onConfirmer={confirmerSansRupture}
         chargement={envoi}
         onAnnuler={() => setConfirmRupture(null)}
-        labelConfirmer="Oui, enregistrer sans ces produits"
+        labelConfirmer={`Oui, enregistrer sans ${confirmRupture.lignesInsuffisantes.length > 1 ? 'ces produits' : 'ce produit'}`}
       />
     )}
     </>

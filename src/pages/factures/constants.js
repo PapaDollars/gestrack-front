@@ -33,3 +33,13 @@ export const detailPaiement = (facture, formatMontant) => {
   }
   return libelleMoyens(facture?.moyensPaiement || []);
 };
+
+// Date courte d'une facture (liste sur mobile) : « 04/12 à 18h32 », avec l'année si ce n'est
+// pas l'année en cours (« 04/12/2025 à 18h32 »)
+export const dateCourteFacture = (iso) => {
+  if (!iso) return '';
+  const d = new Date(iso);
+  const deux = (n) => String(n).padStart(2, '0');
+  const annee = d.getFullYear() !== new Date().getFullYear() ? `/${d.getFullYear()}` : '';
+  return `${deux(d.getDate())}/${deux(d.getMonth() + 1)}${annee} à ${deux(d.getHours())}h${deux(d.getMinutes())}`;
+};
