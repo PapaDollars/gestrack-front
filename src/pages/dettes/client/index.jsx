@@ -1,6 +1,6 @@
 // Page des dettes d'un client avec historique complet
 import React, { useEffect, useState, useMemo, useRef } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
+import { useParams, useNavigate, useLocation } from 'react-router-dom';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import {
   faArrowLeft, faPlus, faMinus, faTrash, faFilter,
@@ -83,6 +83,11 @@ const DettesClient = () => {
   const zoneExterneRef = useRef(null);
   const zoneListeRef = useRef(null);
   const navigate = useNavigate();
+  const location = useLocation();
+  // Dette touchée dans « Toutes les dettes » : la page s'ouvre directement dessus (pas au
+  // retour en arrière, où la position mémorisée prime)
+  const detteCible = !r ? location.state?.detteCible : null;
+  const [detteSurlignee, setDetteSurlignee] = useState(null);
   const [client, setClient] = useState(null);
   // Infos du client (icône à côté du nom), avec modification et suppression
   const [infosClient, setInfosClient] = useState(false);
@@ -342,6 +347,27 @@ const DettesClient = () => {
   // qui change la hauteur de la liste)
   const listePrete = !chargement && (!detteRestauree || !dettes.some(d => d.id === detteRestauree)
     || historiquesDette[detteRestauree] !== undefined);
+  // ── Dette ciblée depuis « Toutes les dettes » : bonne page, défilement et mise en évidence ──
+  const cibleTraitee = useRef(false);
+  useEffect(() => {
+    if (chargement || cibleTraitee.current || !detteCible) return;
+    cibleTraitee.current = true;
+    const index = dettesFiltrees.findIndex(d => d.id === detteCible);
+    if (index < 0) return;
+    setPage(Math.floor(index / PAR_PAGE) + 1);
+    setDetteSurlignee(detteCible);
+    // Après l'affichage de la bonne page de la liste
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      document.querySelector(`[data-dette-id="${detteCible}"]`)
+        ?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }));
+  }, [chargement, dettesFiltrees]); // eslint-disable-line
+  // La mise en évidence s'efface après quelques secondes
+  useEffect(() => {
+    if (!detteSurlignee) return undefined;
+    const t = setTimeout(() => setDetteSurlignee(null), 2500);
+    return () => clearTimeout(t);
+  }, [detteSurlignee]);
   useDefilementRetour(`dettes_client_${clientId}`, zoneExterneRef, listePrete);
   useDefilementRetour(`dettes_client_${clientId}_liste`, zoneListeRef, listePrete);
   useEffect(() => {
@@ -565,7 +591,9 @@ const DettesClient = () => {
           {dettesFiltrees.length === 0 ? (
             <div className="text-center py-4 text-muted small">Aucune dette ne correspond aux filtres</div>
           ) : dettesPaginees.map((dette) => (
-            <div key={dette.id} className="card border-0 shadow-sm" style={{ borderRadius: 14 }}>
+            <div key={dette.id} data-dette-id={dette.id} className="card border-0 shadow-sm"
+              style={{ borderRadius: 14, transition: 'box-shadow 0.4s',
+                ...(detteSurlignee === dette.id && { boxShadow: '0 0 0 3px #00d4aa' }) }}>
               <div className="card-body p-3">
                 {/* En-tête : description + statut + date | montant */}
                 <div className="d-flex align-items-center justify-content-between flex-wrap column-gap-3 row-gap-1 mb-2">
@@ -574,7 +602,7 @@ const DettesClient = () => {
                       <button className="btn p-0 fw-semibold text-start"
                         style={{ color: '#0020d4', textDecoration: 'underline dotted', background: 'none', border: 'none', fontSize: 'inherit' }}
                         title="Voir la facture associée"
-                        onClick={() => navigate(ROUTES.facture(dette.factureId))}>
+                        onClick={() => navigate(ROUTES.facture(dette.factureId), { state: { retourDettes: true } })}>
                         {dette.description || 'Facture'}
                       </button>
                     ) : (

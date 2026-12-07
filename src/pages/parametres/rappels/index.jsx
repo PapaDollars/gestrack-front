@@ -25,7 +25,7 @@ const Rappels = () => {
                   Délai de rappel automatique (jours)
                 </label>
                 <input
-                  type="number"
+                  type="number" inputMode="numeric"
                   min="1"
                   max="365"
                   className="form-control"

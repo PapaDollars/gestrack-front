@@ -134,7 +134,7 @@ export const ModalStockMagasin = ({ produit, type, produitsBoutique = [], onFerm
                   <div className="row g-2">
                     <div className="col">
                       <div className="input-group">
-                        <input type="number" min="0" className="form-control" required autoFocus
+                        <input type="number" inputMode="numeric" min="0" className="form-control" required autoFocus
                           value={form.stockNiveau1}
                           onChange={(e) => setForm({ ...form, stockNiveau1: e.target.value })} />
                         <span className="input-group-text">{uniteAjustement}</span>
@@ -143,7 +143,7 @@ export const ModalStockMagasin = ({ produit, type, produitsBoutique = [], onFerm
                     {unitesDisponibles.length > 1 && (
                       <div className="col">
                         <div className="input-group">
-                          <input type="number" min="0" className="form-control" placeholder="0"
+                          <input type="number" inputMode="numeric" min="0" className="form-control" placeholder="0"
                             value={form.stockNiveau2}
                             onChange={(e) => setForm({ ...form, stockNiveau2: e.target.value })} />
                           <span className="input-group-text">{labelN2Ajust}</span>
@@ -153,7 +153,7 @@ export const ModalStockMagasin = ({ produit, type, produitsBoutique = [], onFerm
                     {isBalloAjust && (
                       <div className="col">
                         <div className="input-group">
-                          <input type="number" min="0" className="form-control" placeholder="0"
+                          <input type="number" inputMode="numeric" min="0" className="form-control" placeholder="0"
                             value={form.stockNiveau3}
                             onChange={(e) => setForm({ ...form, stockNiveau3: e.target.value })} />
                           <span className="input-group-text">ps</span>
@@ -167,7 +167,7 @@ export const ModalStockMagasin = ({ produit, type, produitsBoutique = [], onFerm
                 <div className="mb-3">
                   <label className="form-label small fw-semibold text-muted">Quantité *</label>
                   <div className="input-group">
-                    <input type="number" min="0" className="form-control" required autoFocus
+                    <input type="number" inputMode="numeric" min="0" className="form-control" required autoFocus
                       value={form.quantite} onChange={(e) => setForm({ ...form, quantite: e.target.value })} />
                     {unitesDisponibles.length > 1 ? (
                       <select className="input-group-text form-select" style={{ maxWidth: 90 }}
@@ -210,7 +210,7 @@ export const ModalStockMagasin = ({ produit, type, produitsBoutique = [], onFerm
                       }
                     </label>
                     <div className="input-group">
-                      <input type="number" min={form.typeVente === 'detail' ? prixMinParUnite : 1} step="1" className="form-control"
+                      <input type="number" inputMode="numeric" min={form.typeVente === 'detail' ? prixMinParUnite : 1} step="1" className="form-control"
                         placeholder={`${prixMinParUnite.toLocaleString('fr-FR')} FCFA (par défaut)`}
                         value={form.prixVenteReel}
                         onChange={(e) => setForm({ ...form, prixVenteReel: e.target.value })} />

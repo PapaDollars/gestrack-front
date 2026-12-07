@@ -1,6 +1,6 @@
 // Page Factures — historique + modal création/modification
 import React, { useEffect, useState, useMemo, useRef } from 'react';
-import { useOutletContext, useSearchParams } from 'react-router-dom';
+import { useOutletContext, useSearchParams, useLocation, useNavigate } from 'react-router-dom';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faPlus, faSpinner, faSearch, faReceipt, faChevronLeft, faChevronRight, faTimes, faFilter } from '@fortawesome/free-solid-svg-icons';
 import { clientsAPI, produitsAPI, magasinAPI, facturesAPI, estMisEnAttente, invalidateCache } from '@/services/api';
@@ -22,6 +22,12 @@ const PAR_PAGE = 50;
 const Factures = () => {
   const { formatMontant } = useParametres();
   const [searchParams, setSearchParams] = useSearchParams();
+  const location = useLocation();
+  const navigate = useNavigate();
+  // Facture ouverte depuis les dettes d'un client (« Voir la facture ») : la fermer ramène
+  // directement à ces dettes, au lieu de laisser sur la liste des factures. Ouverte depuis
+  // cette page, la fermeture reste sur la liste des factures, comme avant.
+  const retourDettes = useRef(!!location.state?.retourDettes);
   // Mobile : liste des factures un niveau plus petite, avec la date sur la ligne des produits
   const isMobile = useIsMobile();
 
@@ -337,7 +343,10 @@ const Factures = () => {
       {factureDetail && (
         <ModalDetailFacture
           facture={factureDetail}
-          onFermer={() => setFactureDetail(null)}
+          onFermer={() => {
+            if (retourDettes.current) { retourDettes.current = false; navigate(-1); return; }
+            setFactureDetail(null);
+          }}
           onModifier={(f) => setModalForm(f)}
           onSupprimer={(f) => setConfirmSuppr(f)}
           onAppliquerRemise={(f) => setModalRemise(f)}

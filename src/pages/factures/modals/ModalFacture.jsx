@@ -413,7 +413,7 @@ const ModalFacture = ({ factureToEdit = null, clients, produits, onFermer, onSuc
                         {/* Quantité — champ libre */}
                         <div className="col-6 col-sm-auto">
                           <label className="form-label small text-muted mb-1">Qté</label>
-                          <input type="number" min="1" className="form-control text-center"
+                          <input type="number" inputMode="numeric" min="1" className="form-control text-center"
                             ref={(el) => { if (el) qteRefs.current[l._cle] = el; else delete qteRefs.current[l._cle]; }}
                             style={{ minWidth: 60, fontSize: 16 }}
                             value={l.quantite}
@@ -431,7 +431,7 @@ const ModalFacture = ({ factureToEdit = null, clients, produits, onFermer, onSuc
                         <div className="col-7 col-sm">
                           <label className="form-label small text-muted mb-1">Prix unitaire</label>
                           <div className="input-group">
-                            <input type="number" min="0" className="form-control" style={{ fontSize: 16, minWidth: 0 }}
+                            <input type="number" inputMode="numeric" min="0" className="form-control" style={{ fontSize: 16, minWidth: 0 }}
                               value={l.prixUnitaire}
                               onChange={e => majPrix(l._cle, e.target.value)} />
                             <span className="input-group-text" style={{ fontSize: 'var(--txt-sm)' }}>FCFA</span>
@@ -476,7 +476,7 @@ const ModalFacture = ({ factureToEdit = null, clients, produits, onFermer, onSuc
                       </button>
                     </div>
                     <div className="input-group input-group-sm mb-2">
-                      <input type="number" min="0" max={sousTotal} className="form-control" placeholder="0"
+                      <input type="number" inputMode="numeric" min="0" max={sousTotal} className="form-control" placeholder="0"
                         autoFocus value={remise} onChange={e => setRemise(e.target.value)} />
                       <span className="input-group-text">FCFA</span>
                     </div>
@@ -548,7 +548,7 @@ const ModalFacture = ({ factureToEdit = null, clients, produits, onFermer, onSuc
                           </button>
                         </div>
                         <div className="input-group">
-                          <input type="number" min="0" className="form-control" placeholder="0"
+                          <input type="number" inputMode="numeric" min="0" className="form-control" placeholder="0"
                             autoFocus value={avance} onChange={e => setAvance(e.target.value)} />
                           <span className="input-group-text">FCFA</span>
                         </div>

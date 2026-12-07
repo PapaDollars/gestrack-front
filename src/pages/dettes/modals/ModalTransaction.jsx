@@ -50,7 +50,7 @@ export const ModalTransaction = ({ dette, type, onFermer, onSoumettre }) => {
             <form onSubmit={handleSubmit} id="form-transaction">
               <div className="mb-3 mt-3">
                 <label className="form-label small fw-semibold text-muted">Montant (FCFA) *</label>
-                <input type="number" min="1" className="form-control" required autoFocus
+                <input type="number" inputMode="numeric" min="1" className="form-control" required autoFocus
                   value={form.montant} onChange={(e) => { const v = e.target.value; setForm(prev => ({ ...prev, montant: v })); }}
                   placeholder="Ex: 5000" />
               </div>

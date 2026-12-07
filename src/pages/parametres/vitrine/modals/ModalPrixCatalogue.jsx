@@ -180,7 +180,7 @@ const ModalPrixCatalogue = ({ onFermer, onEnregistre }) => {
                             Prix affiché sur le catalogue public (optionnel)
                           </label>
                           <div className="input-group input-group-sm" style={{ maxWidth: 220 }}>
-                            <input type="number" min="0" className="form-control"
+                            <input type="number" inputMode="numeric" min="0" className="form-control"
                               placeholder={String(p.prixVente || 0)}
                               value={prixOverride[p.id] || ''}
                               onChange={e => setPrixOverride(prev => ({ ...prev, [p.id]: e.target.value }))} />

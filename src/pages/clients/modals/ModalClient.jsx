@@ -166,7 +166,7 @@ const ModalClient = ({ client, professions = [], onFermer, onSucces }) => {
 
                   {/* Âge et Profession */}
                   <label className="form-label small fw-semibold text-muted">Âge (optionnel)</label>
-                  <input name="age" type="number" min="1" max="120" className="form-control" value={form.age} onChange={handleChange} />
+                  <input name="age" type="number" inputMode="numeric" min="1" max="120" className="form-control" value={form.age} onChange={handleChange} />
                 </div>
               </div>
 

@@ -223,7 +223,7 @@ const ModalTransfertGroupe = ({ produits, produitsBoutique, destinationsDepots =
                           </div>
                         </div>
                         <div className="d-flex align-items-center gap-2">
-                          <input type="number" min="0" max={l.maxUnites} className="form-control form-control-sm text-center"
+                          <input type="number" inputMode="numeric" min="0" max={l.maxUnites} className="form-control form-control-sm text-center"
                             placeholder="0" style={{ width: 70 }}
                             value={l.quantite} onChange={e => majQuantite(l.produitId, e.target.value)} />
                           <select className="form-select form-select-sm" style={{ width: 90 }}

@@ -73,7 +73,7 @@ const ModalActiverCompte = ({ utilisateur, enCours, onActiver, onFermer }) => {
             {type === 'surMesure' && donnees?.surMesure && (
               <div className="p-3 rounded-3" style={{ background: 'var(--bs-secondary-bg)' }}>
                 <label className="small fw-semibold text-muted mb-1 d-block">Dépôts au total (dépôt principal compris)</label>
-                <input type="number" className="form-control form-control-sm mb-3" style={{ maxWidth: 120 }}
+                <input type="number" inputMode="numeric" className="form-control form-control-sm mb-3" style={{ maxWidth: 120 }}
                   min={1} max={donnees.surMesure.maxDepotsMax} value={maxDepots}
                   onChange={(e) => setMaxDepots(Math.max(1, Math.min(donnees.surMesure.maxDepotsMax, parseInt(e.target.value, 10) || 1)))} />
                 <div className="small fw-semibold text-muted mb-1">Durée de validité</div>

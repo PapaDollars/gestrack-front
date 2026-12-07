@@ -57,7 +57,7 @@ const ModalForm = ({ initial, onFermer, onSucces }) => {
               <div className="mb-3">
                 <label className="form-label small fw-semibold text-muted">Montant *</label>
                 <div className="input-group">
-                  <input type="number" min="1" className="form-control" required
+                  <input type="number" inputMode="numeric" min="1" className="form-control" required
                     placeholder="0" value={form.montant}
                     onChange={e => setForm({ ...form, montant: e.target.value })} />
                   <span className="input-group-text bg-body-secondary">FCFA</span>

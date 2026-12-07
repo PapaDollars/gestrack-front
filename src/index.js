@@ -2,11 +2,13 @@
 import React from 'react';
 import ReactDOM from 'react-dom/client';
 import App from '@/App';
-import { bloquerMoletteSurChampsNombre } from '@/utils/champsNombre';
+import { bloquerMoletteSurChampsNombre, activerPaveNumerique } from '@/utils/champsNombre';
 import { activerToucheRecherche } from '@/utils/champsRecherche';
 
 // La molette ne modifie plus les champs nombre (prix, quantités) — voir utils/champsNombre.js
 bloquerMoletteSurChampsNombre();
+// Mobile : pavé numérique (et non clavier complet) sur tous les champs prix / montant / quantité
+activerPaveNumerique();
 // Champs de recherche : touche « Rechercher » qui ferme le clavier — voir utils/champsRecherche.js
 activerToucheRecherche();
 

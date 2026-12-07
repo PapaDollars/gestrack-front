@@ -55,7 +55,7 @@ export const ModalDette = ({ clientId, dette = null, onFermer, onSucces }) => {
               <div className="mb-3">
                 <label className="form-label small fw-semibold text-muted">Montant initial (FCFA) *</label>
                 <input
-                  type="number" min="1" className="form-control" required autoFocus
+                  type="number" inputMode="numeric" min="1" className="form-control" required autoFocus
                   value={form.montantInitial}
                   onChange={(e) => setForm({ ...form, montantInitial: e.target.value })}
                   placeholder="Ex: 25000"

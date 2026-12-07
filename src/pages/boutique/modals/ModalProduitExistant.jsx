@@ -271,7 +271,7 @@ const ModalProduitExistant = ({ produits, produitsActuels, api, onFermer, onSucc
                           <div className="col">
                             <label className="form-label small fw-semibold text-muted">Stock initial *</label>
                             <div className="input-group">
-                              <input type="number" min="0" className="form-control"
+                              <input type="number" inputMode="numeric" min="0" className="form-control"
                                 placeholder="0"
                                 value={s.n1 || ''}
                                 onChange={(e) => setS(p.id, 'n1', e.target.value)} />
@@ -303,7 +303,7 @@ const ModalProduitExistant = ({ produits, produitsActuels, api, onFermer, onSucc
                                   {isBallo
                                     ? <PrefixeBallo />
                                     : <span className="input-group-text bg-body-secondary small">{ratioLabel}</span>}
-                                  <input type="number" min="1" className="form-control"
+                                  <input type="number" inputMode="numeric" min="1" className="form-control"
                                     placeholder={ratioPlaceholder}
                                     value={s.ratio || ''}
                                     onChange={(e) => setS(p.id, 'ratio', e.target.value)} />
@@ -312,7 +312,7 @@ const ModalProduitExistant = ({ produits, produitsActuels, api, onFermer, onSucc
                               </div>
                               <div className="col">
                                 <div className="input-group">
-                                  <input type="number" min="0" className="form-control"
+                                  <input type="number" inputMode="numeric" min="0" className="form-control"
                                     placeholder="0"
                                     value={s.n2 || ''}
                                     onChange={(e) => setS(p.id, 'n2', e.target.value)} />
@@ -322,7 +322,7 @@ const ModalProduitExistant = ({ produits, produitsActuels, api, onFermer, onSucc
                               {isBallo && (
                                 <div className="col">
                                   <div className="input-group">
-                                    <input type="number" min="0" className="form-control"
+                                    <input type="number" inputMode="numeric" min="0" className="form-control"
                                       placeholder="0"
                                       value={s.n3 || ''}
                                       onChange={(e) => setS(p.id, 'n3', e.target.value)} />

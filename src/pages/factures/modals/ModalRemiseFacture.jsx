@@ -71,7 +71,7 @@ const ModalRemiseFacture = ({ facture, onFermer, onSucces, formatMontant }) => {
               <div className="mb-3">
                 <label className="form-label small fw-semibold text-muted">Montant de la remise</label>
                 <div className="input-group">
-                  <input type="number" min="0" max={sousTotal} className="form-control" placeholder="0"
+                  <input type="number" inputMode="numeric" min="0" max={sousTotal} className="form-control" placeholder="0"
                     autoFocus value={remise} onChange={e => setRemise(e.target.value)} />
                   <span className="input-group-text">FCFA</span>
                 </div>

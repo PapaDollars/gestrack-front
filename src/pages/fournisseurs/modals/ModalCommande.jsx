@@ -493,7 +493,7 @@ const ModalCommande = ({ commande = null, fournisseur, onFermer, onSucces }) => 
                 <div className="row g-2 mb-3">
                   <div className="col-7">
                     <label className="form-label small fw-semibold text-muted d-block text-truncate">Quantité commandée *</label>
-                    <input type="number" min="1" className="form-control" required autoFocus
+                    <input type="number" inputMode="numeric" min="1" className="form-control" required autoFocus
                       value={form.quantiteCommandee}
                       onChange={e => setForm(f => ({ ...f, quantiteCommandee: e.target.value }))} />
                   </div>
@@ -518,7 +518,7 @@ const ModalCommande = ({ commande = null, fournisseur, onFermer, onSucces }) => 
               <div className="mb-3">
                 <label className="form-label small fw-semibold text-muted">Prix d'achat unitaire *</label>
                 <div className="input-group">
-                  <input type="number" className="form-control" readOnly disabled
+                  <input type="number" inputMode="numeric" className="form-control" readOnly disabled
                     style={{ background: 'var(--bs-secondary-bg)', fontWeight: 600 }}
                     value={Math.round((form.prixUnitaire || 0) * 100) / 100} />
                   <span className="input-group-text">FCFA / ps</span>
@@ -533,7 +533,7 @@ const ModalCommande = ({ commande = null, fournisseur, onFermer, onSucces }) => 
                 <div className="col-12 col-sm-6">
                   <label className="form-label small fw-semibold text-muted">Prix d'achat brut *</label>
                   <div className="input-group">
-                    <input type="number" min="0" required className="form-control" placeholder="0"
+                    <input type="number" inputMode="numeric" min="0" required className="form-control" placeholder="0"
                       value={form.prixAchatBrut}
                       onChange={e => setForm(f => ({ ...f, prixAchatBrut: e.target.value }))} />
                     <span className="input-group-text bg-body-secondary px-2" style={{ fontSize: 12 }}>par</span>
@@ -550,7 +550,7 @@ const ModalCommande = ({ commande = null, fournisseur, onFermer, onSucces }) => 
                 <div className="col-12 col-sm-6">
                   <label className="form-label small fw-semibold text-muted">Prix de transport</label>
                   <div className="input-group">
-                    <input type="number" min="0" className="form-control" placeholder="0"
+                    <input type="number" inputMode="numeric" min="0" className="form-control" placeholder="0"
                       value={form.prixTransport}
                       onChange={e => setForm(f => ({ ...f, prixTransport: e.target.value }))} />
                     <span className="input-group-text bg-body-secondary">par {prixUniteActuel}</span>

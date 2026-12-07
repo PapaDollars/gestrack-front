@@ -352,7 +352,7 @@ const Dettes = () => {
                     return (
                       <tr key={dette.id}
                         style={{ cursor: 'pointer' }}
-                        onClick={() => navigate(ROUTES.dettesClient(dette.clientId))}
+                        onClick={() => navigate(ROUTES.dettesClient(dette.clientId), { state: { detteCible: dette.id } })}
                         title="Cliquer pour voir les détails">
                         <td className="fw-semibold ps-3 small">{dette.clientNom}</td>
                         <td className="text-muted small d-none d-md-table-cell">{dette.description || '—'}</td>

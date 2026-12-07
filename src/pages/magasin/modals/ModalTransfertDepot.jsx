@@ -66,7 +66,7 @@ const ModalTransfertDepot = ({ produit, depotSourceNom, destinations, onFermer, 
             </label>
             <div className="d-flex gap-2 align-items-end">
               <label className="d-flex flex-column gap-1 small fw-semibold text-muted flex-grow-1">Quantité
-                <input type="number" min="1" max={max} className="form-control" required placeholder="0"
+                <input type="number" inputMode="numeric" min="1" max={max} className="form-control" required placeholder="0"
                   value={quantite} onChange={(e) => setQuantite(e.target.value)} />
               </label>
               <label className="d-flex flex-column gap-1 small fw-semibold text-muted" style={{ width: 110 }}>Unité

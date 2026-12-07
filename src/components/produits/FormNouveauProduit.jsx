@@ -169,7 +169,7 @@ const FormNouveauProduit = ({
         <div className={avecPrixAchat ? 'col-12 col-sm-6' : 'col-12'}>
           <label className="form-label small fw-semibold text-muted">Prix de vente (FCFA) *</label>
           <div className="input-group">
-            <input type="number" min="0" className="form-control" required
+            <input type="number" inputMode="numeric" min="0" className="form-control" required
               value={form.prixVente} onChange={e => setForm(f => ({ ...f, prixVente: e.target.value }))} />
             <span className="input-group-text bg-body-secondary px-2" style={{ fontSize: 12 }}>par</span>
             {unitesPrix.length > 1 ? (
@@ -189,7 +189,7 @@ const FormNouveauProduit = ({
               Prix d'achat (FCFA)
             </label>
             <div className="input-group">
-              <input type="number" min="0" className="form-control"
+              <input type="number" inputMode="numeric" min="0" className="form-control"
                 value={form.prixAchat} onChange={e => setForm(f => ({ ...f, prixAchat: e.target.value }))} />
               <span className="input-group-text bg-body-secondary px-2" style={{ fontSize: 12 }}>par</span>
               {unitesPrix.length > 1 ? (
@@ -220,7 +220,7 @@ const FormNouveauProduit = ({
               {/* Libellés sur une ligne (coupés si trop longs) : champs alignés sur mobile */}
               <label className="form-label small fw-semibold text-muted d-block text-truncate">{labelQuantite || (estModification ? 'Stock actuel *' : 'Stock initial *')}</label>
               <div className="input-group">
-                <input type="number" min="0" className="form-control" placeholder="0" required
+                <input type="number" inputMode="numeric" min="0" className="form-control" placeholder="0" required
                   value={form.stockNiveau1}
                   onChange={e => setForm(f => ({ ...f, stockNiveau1: e.target.value }))} />
                 <span className="input-group-text bg-body-secondary" style={{ fontSize: 12 }}>{unite}</span>
@@ -255,7 +255,7 @@ const FormNouveauProduit = ({
                       {unite === 'crt' ? 'ps / crt' : 'ps / sac (optionnel)'}
                     </span>
                   )}
-                  <input type="number" min="1" className="form-control"
+                  <input type="number" inputMode="numeric" min="1" className="form-control"
                     placeholder={isBallo ? (form.balloEnPs ? '200' : '10') : unite === 'crt' ? 'Ex: 144' : 'Si connu, ex: 60'}
                     value={isBallo ? (form.balloEnPs ? form.psParBallo : form.dzParBallo) : unite === 'crt' ? form.psParCrt : form.psParSac}
                     onChange={e => setForm(f => ({
@@ -277,7 +277,7 @@ const FormNouveauProduit = ({
                 <>
                   <div className="col">
                     <div className="input-group">
-                      <input type="number" min="0" className="form-control" placeholder="0"
+                      <input type="number" inputMode="numeric" min="0" className="form-control" placeholder="0"
                         value={form.stockNiveau2}
                         onChange={e => setForm(f => ({ ...f, stockNiveau2: e.target.value }))} />
                       <span className="input-group-text bg-body-secondary" style={{ fontSize: 12 }}>{labelN2}</span>
@@ -286,7 +286,7 @@ const FormNouveauProduit = ({
                   {isBallo && (
                     <div className="col">
                       <div className="input-group">
-                        <input type="number" min="0" className="form-control" placeholder="0"
+                        <input type="number" inputMode="numeric" min="0" className="form-control" placeholder="0"
                           value={form.stockNiveau3}
                           onChange={e => setForm(f => ({ ...f, stockNiveau3: e.target.value }))} />
                         <span className="input-group-text bg-body-secondary" style={{ fontSize: 12 }}>ps</span>
@@ -311,7 +311,7 @@ const FormNouveauProduit = ({
           <div className="row g-2 mt-2">
             <div className="col-6">
               <div className="input-group">
-                <input type="number" min="0" className="form-control" placeholder="0"
+                <input type="number" inputMode="numeric" min="0" className="form-control" placeholder="0"
                   value={form.stockNiveau2}
                   onChange={e => setForm(f => ({ ...f, stockNiveau2: e.target.value }))} />
                 <span className="input-group-text bg-body-secondary" style={{ fontSize: 12 }}>ps</span>

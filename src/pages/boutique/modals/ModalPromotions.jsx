@@ -28,7 +28,7 @@ const ChampPrix = ({ couleur, libelle, unite, valeur, onChange }) => (
   <div className="col-12 col-sm-6">
     <label className="small fw-semibold mb-1" style={{ color: couleur }}>{libelle} (par {unite})</label>
     <div className="input-group input-group-sm">
-      <input type="number" min="0" step="any" className="form-control" placeholder="Facultatif"
+      <input type="number" inputMode="decimal" min="0" step="any" className="form-control" placeholder="Facultatif"
         value={valeur} onChange={(e) => onChange(e.target.value)} />
       <span className="input-group-text">FCFA</span>
     </div>
