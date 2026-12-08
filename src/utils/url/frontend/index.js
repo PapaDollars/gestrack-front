@@ -37,6 +37,9 @@ export const ROUTES = {
   // Inventaire en cours ('boutique' ou 'magasin')
   inventaire:       (lieu, depot = null) => `/inventaire/${lieu}${depot ? `?depot=${depot}` : ''}`,
   fournisseurs:     '/fournisseurs',
+  // Toutes les commandes fournisseurs (statut : ?statut=en-cours | EN_ATTENTE | EN_COURS | LIVREE | toutes)
+  commandes:        '/commandes',
+  commandesEnCours: '/commandes?statut=en-cours',
   fournisseur:      (id) => `/fournisseurs/${id}`,
   finances:         '/finances',
   mesFinances:      '/finances/mes-finances',

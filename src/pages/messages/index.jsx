@@ -1,10 +1,11 @@
 // Messages de réservation/contact envoyés par les visiteurs depuis le catalogue public
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Link, useOutletContext } from 'react-router-dom';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faCommentDots, faPhone, faCheck, faCheckDouble, faSpinner, faTrash, faBoxOpen } from '@fortawesome/free-solid-svg-icons';
 import { faWhatsapp } from '@fortawesome/free-brands-svg-icons';
-import { messagesAPI, estMisEnAttente } from '@/services/api';
+import { messagesAPI, estMisEnAttente, lireCacheSansRequete } from '@/services/api';
+import { imageOptimisee } from '@/utils/images';
 import { fmtDH } from '@/utils/pdf';
 import { toast } from 'react-toastify';
 import useIsMobile from '@/hooks/useIsMobile';
@@ -15,11 +16,17 @@ import ModalConfirmation from '@/components/common/ModalConfirmation';
 
 const Messages = () => {
   const { parametres } = useParametres();
-  const isMobile = useIsMobile(); // eslint-disable-line no-unused-vars
+  const isMobile = useIsMobile();
   const { setNbMessages } = useOutletContext() || {};
   const [messages, setMessages] = useState([]);
   const [chargement, setChargement] = useState(true);
   const [aSupprimer, setASupprimer] = useState(null); // message à confirmer avant suppression
+
+  // Photo du produit concerné : celle gardée avec le message (messages récents), sinon celle de
+  // la liste Boutique si elle est déjà sur l'appareil — jamais de requête ni de lecture en plus.
+  const produitsEnCache = useMemo(() => lireCacheSansRequete('produits') || [], [messages]); // eslint-disable-line
+  const photoDe = (msg) => msg.produitImage
+    || (msg.produitId ? produitsEnCache.find(p => p.id === msg.produitId)?.image : null) || null;
 
   // Contourne toujours le cache : cette page doit refléter les messages arrivés depuis des
   // sessions anonymes (visiteurs du catalogue public) que rien d'autre ne peut invalider.
@@ -40,7 +47,10 @@ const Messages = () => {
     // Sondage périodique pendant que la page reste ouverte — pas de toast d'erreur sur
     // les tentatives silencieuses pour ne pas spammer en cas de coupure réseau passagère.
     const interval = setInterval(() => chargerMessages(true), 360 * 60 * 1000);
-    return () => clearInterval(interval);
+    // Notification push reçue appli ouverte : liste déjà relue par le Layout, affichée tout de suite
+    const surPush = (e) => { if (e.detail?.kind === 'messages') setMessages(e.detail.data); };
+    window.addEventListener('gestrack:donnees-push', surPush);
+    return () => { clearInterval(interval); window.removeEventListener('gestrack:donnees-push', surPush); };
   }, []); // eslint-disable-line
 
   const marquerLu = async (id) => {
@@ -140,11 +150,19 @@ const Messages = () => {
                 }}
               >
                 <div className="card-body p-3 d-flex align-items-start gap-3">
-                  <div className="d-flex align-items-center justify-content-center rounded-circle flex-shrink-0"
-                    style={{ width: 42, height: 42, background: 'rgba(37,211,102,0.12)' }}>
-                    <FontAwesomeIcon icon={msg.produitId ? faBoxOpen : faCommentDots}
-                      style={{ color: '#16a34a', fontSize: 'var(--txt-xl)' }} />
-                  </div>
+                  {photoDe(msg) ? (
+                    // Photo entière, au format des photos produits (3:2) ; un clic ouvre le produit
+                    <Link to={ROUTES.produitBoutique(msg.produitId)} className="flex-shrink-0" title={msg.produitNom}>
+                      <img src={imageOptimisee(photoDe(msg), 300)} alt={msg.produitNom || ''} loading="lazy" className="rounded-3 d-block"
+                        style={{ width: isMobile ? 84 : 108, aspectRatio: '3 / 2', objectFit: 'contain', background: 'var(--bs-secondary-bg)' }} />
+                    </Link>
+                  ) : (
+                    <div className="d-flex align-items-center justify-content-center rounded-circle flex-shrink-0"
+                      style={{ width: 42, height: 42, background: 'rgba(37,211,102,0.12)' }}>
+                      <FontAwesomeIcon icon={msg.produitId ? faBoxOpen : faCommentDots}
+                        style={{ color: '#16a34a', fontSize: 'var(--txt-xl)' }} />
+                    </div>
+                  )}
                   <div className="flex-grow-1 min-w-0">
                     <div className="d-flex align-items-center gap-2 flex-wrap mb-1">
                       <span className="fw-semibold small" style={{ color: 'var(--bs-body-color)' }}>

@@ -664,6 +664,7 @@ const Magasin = () => {
           produits={produitsDepot}
           produitsBoutique={produitsBoutique}
           destinationsDepots={destinationsDepots}
+          nomSource={vueTous ? null : nomDepotCourant}
           historique={{
             depot: optionsDepots.length > 0 ? depotActif : 'principal',
             nomLieu: nomLieuTransfert,

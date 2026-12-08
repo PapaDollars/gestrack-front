@@ -9,7 +9,9 @@ export const API_ORIGIN = API_URL.replace(/\/api$/, '');
 // Requêtes jamais mises en file d'attente hors ligne (santé, authentification, diagnostic)
 // Inventaire : jamais rejoué plus tard en silence (un comptage ou une validation différés
 // fausseraient le stock) — sans réseau, l'utilisateur est prévenu tout de suite
-export const PREFIXES_SANS_FILE_ATTENTE = ['/health', '/auth/', '/diag', '/inventaires'];
+// Notifications push (/push/) : l'abonnement d'un appareil n'a de sens qu'en ligne
+// Prix d'achat pour un export imprimé : une lecture, jamais rejouée plus tard
+export const PREFIXES_SANS_FILE_ATTENTE = ['/health', '/auth/', '/diag', '/inventaires', '/push/', '/prix-achat-export'];
 
 export const ENDPOINTS = {
   sante: '/health',
@@ -25,6 +27,15 @@ export const ENDPOINTS = {
     codeMotDePasse:   '/auth/me/mot-de-passe/code',
     motDePasse:       '/auth/me/mot-de-passe',
     codePrix:         '/auth/me/code-prix',
+    // Préférences de notification (Paramètres › Notifications)
+    preferences:      '/auth/me/preferences',
+  },
+
+  // Notifications push (Web Push) : clé publique du serveur, abonnement de cet appareil
+  push: {
+    clePublique: '/push/public-key',
+    abonner:     '/push/subscribe',
+    desabonner:  '/push/unsubscribe',
   },
 
   clients: {
@@ -47,7 +58,11 @@ export const ENDPOINTS = {
   },
 
   // Boutique (/produits) et magasin (/magasin) partagent la même forme d'API
-  produits: stock('/produits'),
+  produits: {
+    ...stock('/produits'),
+    // Export imprimé : prix d'achat des produits cochés (après le code de l'application)
+    prixAchatExport: '/produits/prix-achat-export',
+  },
   magasin: {
     ...stock('/magasin'),
     transfertGroupe: '/magasin/transfert-groupe',

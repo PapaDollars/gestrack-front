@@ -4,6 +4,14 @@ import { signInWithEmailAndPassword, signOut, onAuthStateChanged, signInWithCust
 import { auth } from '@/services/firebase';
 import api, { invalidateAll } from '@/services/api';
 import { cacheManager } from '@/services/cacheManager';
+import { desactiverSurCetAppareil } from '@/services/notificationsPush';
+
+// Déconnexion : cet appareil ne reçoit plus les notifications push du compte (au plus 3 s
+// d'attente, pour ne jamais retarder la déconnexion sans réseau)
+const desabonnerAvantDeconnexion = () => Promise.race([
+  desactiverSurCetAppareil().catch(() => {}),
+  new Promise(r => setTimeout(r, 3000)),
+]);
 
 // Dernier compte connecté sur cet appareil : si un autre compte se connecte (ou à la
 // déconnexion), les données mises en cache par le précédent sont effacées — sinon le
@@ -55,6 +63,7 @@ export const AuthProvider = ({ children }) => {
         // Vérifier l'inactivité de 72h
         const derniere = parseInt(localStorage.getItem(CLE_ACTIVITE) || '0');
         if (derniere && Date.now() - derniere > INACTIVITE_MAX) {
+          await desabonnerAvantDeconnexion();
           await signOut(auth);
           localStorage.removeItem(CLE_ACTIVITE);
           setUtilisateur(null);
@@ -90,6 +99,7 @@ export const AuthProvider = ({ children }) => {
   };
 
   const deconnexion = async () => {
+    await desabonnerAvantDeconnexion();
     await signOut(auth);
     setUtilisateur(null);
     delete api.defaults.headers.common['Authorization'];

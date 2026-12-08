@@ -147,6 +147,11 @@ const cGet = async (key, fetcher) => {
 
 const cDel = (...keys) => keys.forEach(k => delete _cache[k]);
 
+// Données d'une liste déjà chargée (mémoire, sinon copie du navigateur) SANS jamais appeler le
+// serveur : null si elle n'a pas encore été chargée. Pour un affichage d'appoint (ex. photos des
+// produits dans les Messages) qui ne doit coûter aucune lecture.
+export const lireCacheSansRequete = (key) => _cache[key]?.data || cacheManager.get(key)?.data || null;
+
 // Appel forcé (bypass cache) puis mise à jour du cache
 const cRefresh = async (key, fetcher) => {
   try {
@@ -234,6 +239,8 @@ export const produitsAPI = {
   getAll:       ()           => cGet('produits', () => api.get(EP.produits.racine)),
   getPrixAchat: (id)         => api.get(EP.produits.prixAchat(id)),
   verifierMdp:  (mdp)        => api.post(EP.produits.verifierMdp, { motDePasse: mdp }).then(memoriserJetonPrix),
+  // Export imprimé : { boutique: [ids], magasin: [ids] } → { boutique: {id: prix}, magasin: {id: prix} }
+  prixAchatExport: (ids)      => api.post(EP.produits.prixAchatExport, ids),
   // Soldes / Vente Flash sur plusieurs produits (le produit lié du magasin suit)
   enregistrerPromotions: (changements) => api.put(EP.produits.promotions, { changements })
                                    .then(r => { cDel('produits', 'magasin', 'finances'); return r; }),
@@ -280,6 +287,19 @@ export const notificationsAPI = {
                            .then(r => { cDel('notifications'); return r; }),
   marquerToutLu:()   => api.patch(EP.notifications.lireTout)
                            .then(r => { cDel('notifications'); return r; }),
+  // Contourne le cache — à l'arrivée d'une notification push, appli ouverte
+  refresh:      ()   => cRefresh('notifications', () => api.get(EP.notifications.racine)),
+};
+
+// Notifications push et préférences (Paramètres › Notifications) — voir services/notificationsPush.js
+export const pushAPI = {
+  clePublique: ()         => api.get(EP.push.clePublique),
+  abonner:     (abonnement) => api.post(EP.push.abonner, abonnement),
+  desabonner:  (endpoint) => api.post(EP.push.desabonner, { endpoint }),
+};
+export const preferencesNotifAPI = {
+  get:    ()      => api.get(EP.auth.preferences),
+  update: (maj)   => api.put(EP.auth.preferences, maj),
 };
 
 // ─────────────────────────────────────────────────────────────────────────────

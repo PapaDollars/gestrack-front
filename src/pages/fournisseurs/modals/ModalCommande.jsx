@@ -1,7 +1,9 @@
-// Modal nouvelle commande — le fournisseur est déjà connu (contexte de la page)
+// Fenêtre de commande, en étapes : [Fournisseur →] Produit (existant ou nouveau) → Détails.
+// Depuis la fiche d'un fournisseur, il est déjà connu : l'étape Fournisseur est sautée. Depuis
+// la page Commandes, on passe la liste `fournisseurs` et on commence par le choisir.
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faTruck, faTimes, faSearch, faBoxOpen, faPlus, faArrowLeft, faSpinner } from '@fortawesome/free-solid-svg-icons';
+import { faTruck, faTimes, faSearch, faBoxOpen, faPlus, faArrowLeft, faSpinner, faCheck } from '@fortawesome/free-solid-svg-icons';
 import { fournisseursAPI, produitsAPI, magasinAPI, estMisEnAttente } from '@/services/api';
 import { useParametres } from '@/context/ParametresContext';
 import { toast } from 'react-toastify';
@@ -11,6 +13,7 @@ import SuggestionProduit from '@/components/produits/SuggestionProduit';
 import { useOutletContext } from 'react-router-dom';
 import { moduleExclu } from '@/utils/acces';
 import useDepots, { nomDepot } from '@/hooks/useDepots';
+import ChoixFournisseur from '@/pages/fournisseurs/modals/ChoixFournisseur';
 
 const UNITES_STD = ['ps', 'dz', 'paq', 'crt', 'sac', 'ballo'];
 
@@ -22,7 +25,9 @@ const reconstituerPrixUnite = (valeurParPiece, unite, objetRatio) => {
   return +(valeurParPiece * psParUnite(unite, objetRatio)).toFixed(4);
 };
 
-const ModalCommande = ({ commande = null, fournisseur, onFermer, onSucces }) => {
+const ModalCommande = ({ commande = null, fournisseur: fournisseurInitial = null, fournisseurs = null, onFermer, onSucces }) => {
+  const [fournisseur, setFournisseur] = useState(fournisseurInitial);
+  const avecEtapeFournisseur = !commande && !fournisseurInitial && Array.isArray(fournisseurs);
   // Plan sans magasin (ex. A.1) : seuls les produits de la boutique peuvent être commandés
   const { acces } = useOutletContext() || {};
   const sansMagasin = moduleExclu(acces, 'magasin');
@@ -32,7 +37,7 @@ const ModalCommande = ({ commande = null, fournisseur, onFermer, onSucces }) => 
   const { formatMontant } = useParametres();
   // Pour une nouvelle commande, on demande d'abord "existant ou nouveau" avant d'afficher
   // le formulaire correspondant — évite d'afficher les deux à la fois, source de confusion.
-  const [etape, setEtape]           = useState(commande ? 'formulaire' : 'choix');
+  const [etape, setEtape]           = useState(commande ? 'formulaire' : (fournisseurInitial ? 'choix' : 'fournisseur'));
   const [type, setType]             = useState(!commande || commande.produitId ? 'existant' : 'nouveau');
   const depotEnvoye = !sansMagasin && depotsListe.length > 0 && type === 'nouveau'
     ? (depotCommande === 'principal' ? null : depotCommande) : undefined;
@@ -310,23 +315,75 @@ const ModalCommande = ({ commande = null, fournisseur, onFermer, onSucces }) => 
     } finally { setEnvoi(false); }
   };
 
+  // Étapes d'une nouvelle commande (une modification ouvre directement le formulaire)
+  const ETAPES = [
+    ...(avecEtapeFournisseur ? [{ id: 'fournisseur', label: 'Fournisseur', resume: fournisseur?.nom }] : []),
+    { id: 'choix', label: 'Produit', resume: etape === 'formulaire' ? (type === 'existant' ? 'Existant' : 'Nouveau') : null },
+    { id: 'formulaire', label: 'Détails' },
+  ];
+  const indexEtape = ETAPES.findIndex(e => e.id === etape);
+  const etapePrecedente = indexEtape > 0 ? ETAPES[indexEtape - 1].id : null;
+
   return (
     <div className="modal d-block" style={{ background: 'rgba(0,0,0,0.5)', zIndex: 1055 }}>
       <div className="modal-dialog modal-lg modal-dialog-scrollable">
         <div className="modal-content border-0" style={{ borderRadius: 16, background: 'var(--bs-body-bg)' }}>
-          <div className="modal-header border-0 px-4 pt-4 pb-2">
+          <div className="modal-header border-0 px-4 pt-4 pb-2 flex-wrap">
             <h5 className="fw-bold mb-0 flex-grow-1 min-w-0" style={{ color: 'var(--bs-body-color)' }}>
               <FontAwesomeIcon icon={faTruck} className="me-2" style={{ color: '#00d4aa' }} />
-              {etape === 'choix'
-                ? `Nouvelle commande — ${fournisseur.nom}`
-                : commande ? 'Modifier la commande' : (type === 'existant' ? 'Commande — produit existant' : 'Commande — nouveau produit')}
+              {commande ? 'Modifier la commande' : 'Nouvelle commande'}
+              {!commande && fournisseur && etape !== 'fournisseur' && (
+                <span className="fw-normal text-muted"> — {fournisseur.nom}</span>
+              )}
             </h5>
-            <button className="btn btn-light btn-sm rounded-circle ms-4 flex-shrink-0" onClick={onFermer}>
+            <button className="btn btn-light btn-sm rounded-circle ms-4 flex-shrink-0" onClick={onFermer} aria-label="Fermer">
               <FontAwesomeIcon icon={faTimes} />
             </button>
+
+            {/* Étapes : une étape déjà passée se rouvre d'un clic */}
+            {!commande && (
+              <ol className="d-flex align-items-center w-100 list-unstyled mb-0 mt-3 gap-1" aria-label="Étapes de la commande">
+                {ETAPES.map((e, i) => {
+                  const faite = i < indexEtape;
+                  const active = i === indexEtape;
+                  return (
+                    <React.Fragment key={e.id}>
+                      {i > 0 && <li aria-hidden="true" className="flex-grow-1" style={{ height: 2, minWidth: 12, background: faite || active ? '#00d4aa' : 'var(--bs-border-color)' }} />}
+                      <li className="min-w-0" aria-current={active ? 'step' : undefined}>
+                        <button type="button" disabled={!faite || envoi}
+                          className="btn btn-sm p-0 border-0 d-flex align-items-center gap-2 text-start min-w-0"
+                          style={{ opacity: 1, cursor: faite ? 'pointer' : 'default' }}
+                          onClick={() => setEtape(e.id)}>
+                          <span className="d-flex align-items-center justify-content-center flex-shrink-0 fw-bold"
+                            style={{
+                              width: 26, height: 26, borderRadius: '50%', fontSize: 'var(--txt-sm)',
+                              background: faite || active ? '#00d4aa' : 'var(--bs-secondary-bg)',
+                              color: faite || active ? '#fff' : 'var(--bs-secondary-color)',
+                            }}>
+                            {faite ? <FontAwesomeIcon icon={faCheck} /> : i + 1}
+                          </span>
+                          <span className="min-w-0 lh-sm">
+                            <span className="d-block small fw-semibold text-truncate"
+                              style={{ color: active ? 'var(--bs-body-color)' : 'var(--bs-secondary-color)' }}>{e.label}</span>
+                            {faite && e.resume && (
+                              <span className="d-block text-truncate" style={{ fontSize: 'var(--txt-xs)', color: '#00a881', maxWidth: 140 }}>{e.resume}</span>
+                            )}
+                          </span>
+                        </button>
+                      </li>
+                    </React.Fragment>
+                  );
+                })}
+              </ol>
+            )}
           </div>
 
-          {etape === 'choix' ? (
+          {etape === 'fournisseur' ? (
+            <div className="modal-body px-4 pt-3 pb-4">
+              <ChoixFournisseur fournisseurs={fournisseurs} selection={fournisseur}
+                onChoisir={(f) => { setFournisseur(f); setEtape('choix'); }} />
+            </div>
+          ) : etape === 'choix' ? (
             <div className="modal-body px-4 py-5">
               <p className="text-muted text-center mb-4">
                 Cette commande concerne-t-elle un produit déjà enregistré, ou un tout nouveau produit ?
@@ -357,19 +414,16 @@ const ModalCommande = ({ commande = null, fournisseur, onFermer, onSucces }) => 
                   </button>
                 </div>
               </div>
+              {etapePrecedente && (
+                <button type="button" className="btn btn-light d-flex align-items-center gap-2 mt-4" onClick={() => setEtape(etapePrecedente)}>
+                  <FontAwesomeIcon icon={faArrowLeft} /> Changer de fournisseur
+                </button>
+              )}
             </div>
           ) : (
           <>
           <div className="modal-body px-4">
             <form onSubmit={soumettre} id="form-commande">
-
-              {!commande && (
-                <button type="button" className="btn btn-sm btn-light d-flex align-items-center gap-1 mb-3"
-                  onClick={() => setEtape('choix')}>
-                  <FontAwesomeIcon icon={faArrowLeft} style={{ fontSize: 'var(--txt-sm)' }} />
-                  Changer le type de produit
-                </button>
-              )}
 
               {/* Fournisseur — déjà connu (contexte de la page), affiché en lecture seule */}
               <div className="mb-3 p-2 rounded-2 d-flex align-items-center gap-2"
@@ -561,7 +615,13 @@ const ModalCommande = ({ commande = null, fournisseur, onFermer, onSucces }) => 
             </form>
           </div>
           <div className="modal-footer border-0 px-4 pb-4">
-            <button className="btn btn-light" onClick={onFermer} disabled={envoi}>Annuler</button>
+            {!commande && etapePrecedente ? (
+              <button type="button" className="btn btn-light d-flex align-items-center gap-2 me-auto" onClick={() => setEtape(etapePrecedente)} disabled={envoi}>
+                <FontAwesomeIcon icon={faArrowLeft} /> Retour
+              </button>
+            ) : (
+              <button type="button" className="btn btn-light" onClick={onFermer} disabled={envoi}>Annuler</button>
+            )}
             <button type="submit" form="form-commande" className="btn text-white"
               style={{ background: '#00d4aa', borderRadius: 10, minWidth: 140 }} disabled={envoi}>
               {envoi ? <FontAwesomeIcon icon={faSpinner} spin /> : (commande ? 'Enregistrer' : 'Créer la commande')}

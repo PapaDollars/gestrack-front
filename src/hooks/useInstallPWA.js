@@ -1,40 +1,32 @@
-import { useState, useEffect } from 'react';
+// État de l'installation de GesTrack (PWA), sur tous les écrans — voir utils/installationAppli.js.
+//  peutInstaller : le navigateur a fourni sa fenêtre d'installation (Chrome, Edge… mobile et ordinateur)
+//  estInstalle   : ouverte en mode application, ou déjà installée depuis ce navigateur
+//  mode          : 'invite' | 'ios' | 'mac-safari' | null (voir modeInstallation)
+//  installer()   : ouvre la fenêtre du navigateur, renvoie true si acceptée
+import { useEffect, useState } from 'react';
+import {
+  EVT_APPLI_INSTALLABLE, evenementInstallation, estInstallee, lancerInstallation, modeInstallation,
+} from '@/utils/installationAppli';
+
+const lire = () => ({ peutInstaller: !!evenementInstallation(), estInstalle: estInstallee() });
 
 const useInstallPWA = () => {
-  const [promptEvent, setPromptEvent] = useState(null);
-  const [estInstalle, setEstInstalle] = useState(false);
+  const [etat, setEtat] = useState(lire);
 
   useEffect(() => {
-    // Déjà installée en mode standalone (lancée depuis l'écran d'accueil)
-    if (window.matchMedia('(display-mode: standalone)').matches) {
-      setEstInstalle(true);
-    }
-
-    const handler = (e) => {
-      e.preventDefault();
-      setPromptEvent(e);
-    };
-    window.addEventListener('beforeinstallprompt', handler);
-
-    const installedHandler = () => setEstInstalle(true);
-    window.addEventListener('appinstalled', installedHandler);
-
+    const maj = () => setEtat(lire());
+    maj(); // évènement arrivé entre le premier rendu et l'abonnement
+    window.addEventListener(EVT_APPLI_INSTALLABLE, maj);
+    // Passage en mode application (ex. Chrome ouvre la fenêtre de l'appli juste installée)
+    const media = window.matchMedia?.('(display-mode: standalone)');
+    media?.addEventListener?.('change', maj);
     return () => {
-      window.removeEventListener('beforeinstallprompt', handler);
-      window.removeEventListener('appinstalled', installedHandler);
+      window.removeEventListener(EVT_APPLI_INSTALLABLE, maj);
+      media?.removeEventListener?.('change', maj);
     };
   }, []);
 
-  const installer = async () => {
-    if (!promptEvent) return false;
-    promptEvent.prompt();
-    const { outcome } = await promptEvent.userChoice;
-    if (outcome === 'accepted') setEstInstalle(true);
-    setPromptEvent(null);
-    return outcome === 'accepted';
-  };
-
-  return { peutInstaller: !!promptEvent, estInstalle, installer };
+  return { ...etat, mode: modeInstallation(), installer: lancerInstallation };
 };
 
 export default useInstallPWA;

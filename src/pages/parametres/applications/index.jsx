@@ -7,11 +7,11 @@ import {
 import useInstallPWA from '@/hooks/useInstallPWA';
 import { urlAbsolue } from '@/utils/url/frontend';
 
-const estIOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
 const urlApp = urlAbsolue();
 
 const Application = () => {
-  const { peutInstaller, estInstalle, installer } = useInstallPWA();
+  const { peutInstaller, estInstalle, installer, mode } = useInstallPWA();
+  const estIOS = mode === 'ios';
   const [modalRaccourci, setModalRaccourci] = useState(false);
   const [copie, setCopie] = useState(false);
 
@@ -108,6 +108,21 @@ const Application = () => {
               L'avertissement Play Protect est normal pour les PWA. GesTrack est une application web sécurisée hébergée sur <strong>gestrack.business</strong>
             </span>
           </div>
+        </div>
+      )}
+
+      {/* Instructions Safari sur Mac (macOS 14+) */}
+      {mode === 'mac-safari' && !estInstalle && (
+        <div className="rounded-3 p-3 mb-3"
+          style={{ background: 'var(--bs-secondary-bg)', border: '1px solid var(--bs-border-color)' }}>
+          <div className="d-flex align-items-center gap-2 mb-3">
+            <FontAwesomeIcon icon={faDesktop} style={{ color: '#00d4aa' }} />
+            <span className="fw-semibold">Sur Mac (Safari)</span>
+          </div>
+          <ol className="mb-0 ps-3" style={{ fontSize: 'var(--txt-md)', color: 'var(--bs-secondary-color)', lineHeight: 1.8 }}>
+            <li>Dans la barre des menus, ouvrez <strong>Fichier</strong></li>
+            <li>Choisissez <strong>Ajouter au Dock</strong>, puis <strong>Ajouter</strong></li>
+          </ol>
         </div>
       )}
 

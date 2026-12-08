@@ -1,7 +1,7 @@
 // Modal : transfert groupé magasin → boutique, ou vers un autre dépôt (plusieurs dépôts : plan A.3)
 import React, { useEffect, useState, useRef } from 'react';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faSpinner, faSearch, faTimes, faExchangeAlt, faCheck, faBoxOpen, faClockRotateLeft } from '@fortawesome/free-solid-svg-icons';
+import { faSpinner, faSearch, faTimes, faExchangeAlt, faCheck, faBoxOpen, faClockRotateLeft, faStore, faWarehouse, faCircleCheck, faArrowRight } from '@fortawesome/free-solid-svg-icons';
 import { magasinAPI } from '@/services/api';
 import { afficherStockDetails, sousUnites, psParUnite } from '@/services/unites';
 import { toast } from 'react-toastify';
@@ -18,7 +18,37 @@ import ListeTransferts from '@/pages/magasin/components/ListeTransferts';
 // destinationsDepots : autres dépôts possibles [{ cle: 'principal' | id, nom }] — vide = vers la
 // boutique seulement (comportement d'origine)
 // historique : { depot, nomLieu, avecDepots } — onglet « Historique » (voir ListeTransferts)
-const ModalTransfertGroupe = ({ produits, produitsBoutique, destinationsDepots = [], historique, onFermer, onSucces }) => {
+// nomSource : dépôt d'où partent les produits (null en vue « Tous les dépôts »)
+
+// Une destination possible : carte cliquable (la boutique ou un dépôt), cochée quand choisie
+// compacte : beaucoup de destinations (plus de 4) → cartes plus basses, sans sous-titre
+const CarteDestination = ({ actif, icone, nom, detail, compacte, onClick }) => (
+  <button type="button" role="radio" aria-checked={actif} onClick={onClick} title={nom}
+    className="btn text-start d-flex align-items-center gap-2 position-relative"
+    style={{
+      width: '100%', minWidth: 0, padding: compacte ? '7px 22px 7px 10px' : '10px 22px 10px 12px', borderRadius: 12,
+      border: `2px solid ${actif ? '#00a881' : 'var(--bs-border-color)'}`,
+      background: actif ? 'rgba(0,168,129,0.08)' : 'var(--bs-body-bg)',
+      boxShadow: actif ? '0 4px 12px rgba(0,168,129,0.18)' : 'none',
+      transition: 'border-color 0.15s, background 0.15s',
+    }}>
+    <span className="d-flex align-items-center justify-content-center flex-shrink-0"
+      style={{ width: compacte ? 28 : 34, height: compacte ? 28 : 34, borderRadius: 9, background: actif ? '#00a881' : 'var(--bs-tertiary-bg)', color: actif ? '#fff' : 'var(--bs-secondary-color)' }}>
+      <FontAwesomeIcon icon={icone} />
+    </span>
+    <span style={{ minWidth: 0, lineHeight: 1.2 }}>
+      {/* Nom long (« Entrepôt Bassa zone industrielle ») : sur 2 lignes au plus, en entier au survol */}
+      <span className="fw-semibold" style={{
+        color: 'var(--bs-body-color)', fontSize: 14, overflowWrap: 'anywhere',
+        display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden',
+      }}>{nom}</span>
+      {!compacte && <span className="d-block text-muted text-truncate" style={{ fontSize: 11.5 }}>{detail}</span>}
+    </span>
+    {actif && <FontAwesomeIcon icon={faCircleCheck} className="position-absolute" style={{ top: 6, right: 7, color: '#00a881', fontSize: 13 }} />}
+  </button>
+);
+
+const ModalTransfertGroupe = ({ produits, produitsBoutique, destinationsDepots = [], historique, nomSource = null, onFermer, onSucces }) => {
   const [onglet, setOnglet] = useState('transferer'); // 'transferer' | 'historique'
   const [destination, setDestination] = useState('boutique');
   const nomDestination = destination === 'boutique' ? 'la boutique' : (destinationsDepots.find(d => d.cle === destination)?.nom || 'le dépôt');
@@ -154,19 +184,35 @@ const ModalTransfertGroupe = ({ produits, produitsBoutique, destinationsDepots =
             {onglet === 'historique' ? (
               <div className="pt-2"><ListeTransferts {...historique} /></div>
             ) : (<>
+            {/* Destination : défile avec la liste (seule la recherche reste fixée en haut) */}
+            {destinationsDepots.length > 0 && (
+              <div className="pt-3">
+                <div className="d-flex align-items-center flex-wrap gap-2 mb-2 small">
+                  <span className="fw-semibold" style={{ color: 'var(--bs-body-color)' }}>Vers où ?</span>
+                  {nomSource && (
+                    <span className="text-muted">
+                      Depuis <strong>{nomSource}</strong>
+                      <FontAwesomeIcon icon={faArrowRight} className="mx-1" style={{ fontSize: 10 }} />
+                      <strong style={{ color: '#00a881' }}>{nomDestination}</strong>
+                    </span>
+                  )}
+                </div>
+                {/* Grille : 2 colonnes sur téléphone, autant que la place le permet sur ordinateur */}
+                <div role="radiogroup" aria-label="Destination du transfert"
+                  style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(150px, 1fr))', gap: 8 }}>
+                  {[{ cle: 'boutique', nom: 'La boutique', detail: 'Pour la vente', icone: faStore },
+                    ...destinationsDepots.map(d => ({ cle: d.cle, nom: d.nom, detail: 'Dépôt', icone: faWarehouse }))]
+                    .map(d => (
+                      <CarteDestination key={d.cle} actif={destination === d.cle} icone={d.icone} nom={d.nom} detail={d.detail}
+                          compacte={destinationsDepots.length >= 4}
+                        onClick={() => { setDestination(d.cle); setResultats(null); }} />
+                    ))}
+                </div>
+              </div>
+            )}
             {/* Recherche fixée en haut pendant que la liste défile — suggestions qui se ferment dès qu'on choisit un produit */}
             <div ref={refRecherche} className="pt-3 pb-1"
               style={{ position: 'sticky', top: 0, zIndex: 10, background: 'var(--bs-body-bg)' }}>
-              {destinationsDepots.length > 0 && (
-                <label className="d-flex align-items-center gap-2 mb-2 small fw-semibold text-muted">
-                  Vers
-                  <select className="form-select form-select-sm" style={{ maxWidth: 280 }}
-                    value={destination} onChange={e => { setDestination(e.target.value); setResultats(null); }}>
-                    <option value="boutique">La boutique</option>
-                    {destinationsDepots.map(d => <option key={d.cle} value={d.cle}>{d.nom}</option>)}
-                  </select>
-                </label>
-              )}
               <div className="input-group">
                 <span className="input-group-text bg-body-secondary border-end-0">
                   <FontAwesomeIcon icon={faSearch} className="text-muted" />

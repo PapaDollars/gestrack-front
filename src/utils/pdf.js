@@ -1,7 +1,19 @@
 // Génère un aperçu et déclenche l'impression (Ctrl+P → Enregistrer PDF)
-export const imprimerDocument = (html, titre = 'GesTrack', textePartage) => {
+// Fenêtre ouverte tout de suite au clic (avant un appel au serveur) : sinon, ouverte après
+// l'attente, le navigateur la bloquerait comme une fenêtre surgissante. Voir imprimerDocument.
+export const ouvrirFenetreImpression = () => {
   const fenetre = window.open('', '_blank', 'width=900,height=700');
+  if (fenetre) {
+    fenetre.document.write('<!DOCTYPE html><title>GesTrack</title><p style="font:15px system-ui,sans-serif;padding:24px;color:#475569">Préparation du document…</p>');
+  }
+  return fenetre;
+};
+
+// fenetreOuverte : fenêtre déjà ouverte par ouvrirFenetreImpression (sinon, une nouvelle)
+export const imprimerDocument = (html, titre = 'GesTrack', textePartage, fenetreOuverte = null) => {
+  const fenetre = fenetreOuverte && !fenetreOuverte.closed ? fenetreOuverte : window.open('', '_blank', 'width=900,height=700');
   if (!fenetre) return;
+  fenetre.document.open();
   fenetre.document.write(buildHTML(html, titre, textePartage ?? 'Document GesTrack'));
   fenetre.document.close();
 };

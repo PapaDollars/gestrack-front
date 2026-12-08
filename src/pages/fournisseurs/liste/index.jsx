@@ -13,7 +13,6 @@ import { toast } from 'react-toastify';
 import useIsMobile from '@/hooks/useIsMobile';
 import ModalFournisseurForm from '@/pages/fournisseurs/modals/ModalFournisseurForm';
 import ModalApercuFournisseur from '@/pages/fournisseurs/modals/ModalApercuFournisseur';
-import ModalCommandesEnCours from '@/pages/fournisseurs/modals/ModalCommandesEnCours';
 import ModalConfirmation from '@/components/common/ModalConfirmation';
 import AutocompleteFiltre from '@/components/common/AutocompleteFiltre';
 import BarreRechercheCollante, { STYLE_CARTE_SOUS_BARRE } from '@/components/common/BarreRechercheCollante';
@@ -43,7 +42,6 @@ const Fournisseurs = () => {
   const [apercuFournisseur, setApercuFournisseur]       = useState(null);
   const [confirmSupprId, setConfirmSupprId]             = useState(null);
   const [enSuppression, setEnSuppression]               = useState(false);
-  const [voirCommandesEnCours, setVoirCommandesEnCours] = useState(false);
 
   const charger = async () => {
     try {
@@ -205,10 +203,10 @@ const Fournisseurs = () => {
           </div>
           {/* Mobile : titre + bouton principal sur la même ligne, les autres boutons en dessous */}
           <div className="col-12 col-md-auto order-2 order-md-1 d-flex gap-2 flex-wrap justify-content-end">
-            {/* Toutes les commandes en attente ou partiellement livrées */}
+            {/* Toutes les commandes en attente ou partiellement livrées : page Commandes */}
             <button className="btn d-flex align-items-center gap-2"
               style={{ background: 'rgba(249,115,22,0.12)', color: '#ea580c', borderRadius: 10 }}
-              onClick={() => setVoirCommandesEnCours(true)}>
+              onClick={() => navigate(ROUTES.commandesEnCours)}>
               <FontAwesomeIcon icon={faTruck} /> Commandes en cours
               <span className="badge rounded-pill" style={{ background: '#ea580c', color: '#fff' }}>{commandesEnCours.length}</span>
             </button>
@@ -302,13 +300,6 @@ const Fournisseurs = () => {
       </div>
 
       {/* Modals */}
-      {voirCommandesEnCours && (
-        <ModalCommandesEnCours
-          commandes={commandesEnCours}
-          onOuvrirFournisseur={(id) => { setVoirCommandesEnCours(false); navigate(ROUTES.fournisseur(id)); }}
-          onFermer={() => setVoirCommandesEnCours(false)}
-        />
-      )}
       {modalFournisseurForm !== null && (
         <ModalFournisseurForm
           contact={modalFournisseurForm === 'new' ? null : modalFournisseurForm}

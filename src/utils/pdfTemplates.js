@@ -745,8 +745,11 @@ export const imprimerListeClients = (clients) => {
 // ──────────────────────────────────────────────
 // Export liste produits (Paramètres)
 // ──────────────────────────────────────────────
-export const imprimerListeProduits = (produits) => {
+// avecPrixAchat : colonne « Prix achat » (seulement après le code de l'application — le code
+// lui-même n'apparaît jamais sur le document)
+export const imprimerListeProduits = (produits, { avecPrixAchat = false, fenetre = null } = {}) => {
   produits = echapperProfond(produits); // textes échappés (voir echapperProfond)
+  const nbColonnes = avecPrixAchat ? 4 : 3;
   // Regrouper d'abord par source (Boutique / Magasin) pour ne jamais mélanger les deux
   // stocks dans une même liste — facilite la lecture et les révisions d'inventaire.
   const parSource = { Boutique: [], Magasin: [] };
@@ -763,20 +766,20 @@ export const imprimerListeProduits = (produits) => {
     });
     const sections = Object.entries(parCategorie).sort(([a], [b]) => a.localeCompare(b, 'fr')).map(([cat, prods]) => `
       <tr style="background:#e8f5f3">
-        <td colspan="4" style="font-weight:700;padding:8px 10px;color:#00a881">${cat} (${prods.length})</td>
+        <td colspan="${nbColonnes}" style="font-weight:700;padding:8px 10px;color:#00a881">${cat} (${prods.length})</td>
       </tr>
       ${prods.map(p => {
         const stock = p.stockAffiche || `${p.quantiteStock ?? 0} ${p.unitePrincipale || 'ps'}`;
         return `<tr>
           <td><strong>${p.nom}</strong></td>
           <td class="montant-vert" style="text-align:right">${fmt(p.prixVente)}</td>
-          <td style="text-align:right;color:#6366f1">${p.prixAchat ? fmt(p.prixAchat) : '—'}</td>
+          ${avecPrixAchat ? `<td style="text-align:right;color:#6366f1">${p.prixAchat ? fmt(p.prixAchat) : '—'}</td>` : ''}
           <td style="text-align:right"><span class="${(p.stockEnPieces??0) <= 5 ? 'montant-rouge' : 'montant-vert'}">${stock}</span></td>
         </tr>`;
       }).join('')}`).join('');
 
     return `<table>
-      <thead><tr><th>Produit</th><th style="text-align:right">Prix vente</th><th style="text-align:right">Prix achat</th><th style="text-align:right">Stock</th></tr></thead>
+      <thead><tr><th>Produit</th><th style="text-align:right">Prix vente</th>${avecPrixAchat ? '<th style="text-align:right">Prix achat</th>' : ''}<th style="text-align:right">Stock</th></tr></thead>
       <tbody>${sections}</tbody>
     </table>`;
   };
@@ -806,6 +809,7 @@ export const imprimerListeProduits = (produits) => {
     html,
     `Liste Produits — ${new Date().toLocaleDateString('fr-FR')}`,
     `liste produits du ${aujourdhui()}`,
+    fenetre,
   );
 };
 

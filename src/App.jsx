@@ -51,6 +51,7 @@ const Inventaire = pageApplication(() => import('@/pages/inventaire'));
 const Fournisseurs = pageApplication(() => import('@/pages/fournisseurs'));
 const ListeFournisseurs = pageApplication(() => import('@/pages/fournisseurs/liste'));
 const DetailFournisseur = pageApplication(() => import('@/pages/fournisseurs/detail'));
+const Commandes = pageApplication(() => import('@/pages/commandes'));
 const Finances = pageApplication(() => import('@/pages/finances'));
 const MesFinances = pageApplication(() => import('@/pages/finances/mes-finances'));
 const MonCompte = pageApplication(() => import('@/pages/finances/mon-compte'));
@@ -143,6 +144,7 @@ function App() {
                 <Route index element={<ListeFournisseurs />} />
                 <Route path={MOTIFS.fournisseur} element={<DetailFournisseur />} />
               </Route>
+              <Route path={ROUTES.commandes} element={<Commandes />} />
               <Route path={ROUTES.boutique} element={<Produits />} />
               <Route path={ROUTES.magasin} element={<Magasin />} />
               <Route path={MOTIFS.inventaire} element={<Inventaire />} />

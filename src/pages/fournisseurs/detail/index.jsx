@@ -21,6 +21,7 @@ import ModalApercuFournisseur from '@/pages/fournisseurs/modals/ModalApercuFourn
 import ModalFournisseurForm from '@/pages/fournisseurs/modals/ModalFournisseurForm';
 import AutocompleteFiltre from '@/components/common/AutocompleteFiltre';
 import { ROUTES } from '@/utils/url/frontend';
+import { imageOptimisee } from '@/utils/images';
 
 const PAR_PAGE = 18;
 
@@ -371,58 +372,57 @@ const DetailFournisseur = () => {
                 const rest = c.quantiteCommandee - (c.quantiteLivree || 0);
                 const image = imageDe(c);
                 return (
-                  <div key={c.id} className="col-12 col-md-6 col-xl-4">
-                    <div className="card border-0 shadow-sm h-100" style={{ borderRadius: 14, cursor: 'pointer' }}
-                      onClick={() => setModalDetailId(c.id)}>
-                      <div className="card-body p-3">
-                        <div className="d-flex gap-3">
-                          {image ? (
-                            <img src={image} alt="" className="rounded flex-shrink-0"
-                              style={{ width: 56, height: 56, objectFit: 'contain', background: 'var(--bs-secondary-bg)' }} />
-                          ) : (
-                            <div className="rounded d-flex align-items-center justify-content-center flex-shrink-0"
-                              style={{ width: 56, height: 56, background: 'var(--bs-secondary-bg)' }}>
-                              <FontAwesomeIcon icon={faBoxOpen} className="text-muted" />
-                            </div>
-                          )}
-                          <div className="flex-grow-1 min-w-0">
-                            <div className="d-flex align-items-start justify-content-between mb-2">
-                              <div className="fw-semibold text-truncate" style={{ color: 'var(--bs-body-color)', fontSize: 'var(--txt-lg)' }}>
-                                {c.produitNom}
-                              </div>
-                              <span className="badge ms-2 flex-shrink-0"
-                                style={{ background: cfg.bg, color: cfg.color, fontSize: 'var(--txt-xs)' }}>
-                                {cfg.label}
-                              </span>
-                            </div>
-                            <div className="progress mb-1" style={{ height: 6, borderRadius: 3 }}>
-                              <div className="progress-bar"
-                                style={{ width: `${pct}%`, background: c.statut === 'LIVREE' ? '#16a34a' : '#00d4aa' }} />
-                            </div>
-                            <div className="d-flex justify-content-between" style={{ fontSize: 'var(--txt-sm)' }}>
-                              <span className="text-muted">{c.quantiteLivree || 0} / {c.quantiteCommandee} {c.unite}</span>
-                              <span className="text-muted">{pct}%</span>
-                            </div>
+                  <div key={c.id} className="col-12 col-lg-6 col-carte-commande">
+                    {/* Même carte que la page Commandes : photo entière (format 3:2) sur toute la hauteur à gauche */}
+                    <div className="card border-0 shadow-sm h-100 d-flex flex-row overflow-hidden" role="button" tabIndex={0}
+                      style={{ borderRadius: 14, cursor: 'pointer', minHeight: isMobile ? 100 : 132 }}
+                      onClick={() => setModalDetailId(c.id)}
+                      onKeyDown={(e) => { if (e.key === 'Enter') setModalDetailId(c.id); }}>
+                      <div className="flex-shrink-0 d-flex align-items-center justify-content-center"
+                        style={{ width: isMobile ? 132 : 198, background: 'var(--bs-secondary-bg)' }}>
+                        {image
+                          ? <img src={imageOptimisee(image, 400)} alt="" loading="lazy" className="w-100 h-100" style={{ objectFit: 'contain' }} />
+                          : <FontAwesomeIcon icon={faBoxOpen} size="2x" className="text-muted" style={{ opacity: 0.5 }} />}
+                      </div>
+                      <div className="flex-grow-1 min-w-0 d-flex flex-column gap-1" style={{ padding: isMobile ? '10px 12px' : '12px 14px' }}>
+                        <div className="d-flex align-items-start justify-content-between gap-2">
+                          <div className="fw-bold text-truncate" style={{ color: 'var(--bs-body-color)', fontSize: 'var(--txt-lg)' }}>
+                            {c.produitNom}
                           </div>
-                        </div>
-                        <div className="d-flex align-items-center justify-content-between gap-2 mt-3">
-                          {rest > 0 && (
-                            <span className="small" style={{ color: '#dc2626' }}>Restant : {rest} {c.unite}</span>
+                          {!isMobile && (
+                            <span className="badge flex-shrink-0" style={{ background: cfg.bg, color: cfg.color, fontSize: 'var(--txt-xs)' }}>
+                              {cfg.label}
+                            </span>
                           )}
-                          {c.produitSource && (
-                            <span className="badge"
+                        </div>
+                        {c.createdAt && (
+                          <div className="small" style={{ color: 'var(--bs-secondary-color)' }}>
+                            Commandé le {new Date(c.createdAt).toLocaleDateString('fr-FR')}
+                          </div>
+                        )}
+                        <div className="progress mt-1" style={{ height: 6, borderRadius: 3 }}>
+                          <div className="progress-bar"
+                            style={{ width: `${pct}%`, background: c.statut === 'LIVREE' ? '#16a34a' : '#00d4aa' }} />
+                        </div>
+                        {!isMobile && (
+                          <div className="text-muted" style={{ fontSize: 'var(--txt-sm)' }}>{c.quantiteLivree || 0} / {c.quantiteCommandee} {c.unite} · {pct}%</div>
+                        )}
+                        <div className="d-flex align-items-center justify-content-between flex-wrap gap-1 column-gap-2 mt-auto pt-1">
+                          {rest > 0
+                            ? <span className="small" style={{ color: '#dc2626' }}>{isMobile ? 'Reste' : 'Restant :'} {rest} {c.unite}</span>
+                            : <span className="small text-muted">{isMobile ? `${c.quantiteLivree || 0} / ${c.quantiteCommandee} ${c.unite}` : ''}</span>}
+                          {/* Téléphone : le statut passe en bas (place pour le nom) ; le lieu est dans le détail */}
+                          {isMobile ? (
+                            <span className="badge flex-shrink-0" style={{ background: cfg.bg, color: cfg.color, fontSize: 'var(--txt-xs)' }}>
+                              {cfg.label}
+                            </span>
+                          ) : c.produitSource && (
+                            <span className="badge flex-shrink-0"
                               style={{ background: c.produitSource === 'magasin' ? '#dbeafe' : '#dcfce7', color: c.produitSource === 'magasin' ? '#1e40af' : '#166534', fontSize: 'var(--txt-xs)' }}>
                               <FontAwesomeIcon icon={faLink} className="me-1" style={{ fontSize: 'var(--txt-xs)' }} />
                               {lieuCommande(c)}
                             </span>
                           )}
-                        </div>
-                        <div className="mt-3">
-                          <button className="btn btn-sm w-100"
-                            style={{ background: 'var(--bs-secondary-bg)', color: 'var(--bs-body-color)', fontSize: 'var(--txt-base)' }}
-                            onClick={() => setModalDetailId(c.id)}>
-                            Voir les livraisons
-                          </button>
                         </div>
                       </div>
                     </div>

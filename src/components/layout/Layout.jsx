@@ -5,6 +5,11 @@ import Sidebar from './Sidebar';
 import Navbar from './Navbar';
 import Footer from './Footer';
 import BarreMobile, { HAUTEUR_BARRE_MOBILE } from './BarreMobile';
+import BandeauInstallerApp from './BandeauInstallerApp';
+import BandeauNotifications from './BandeauNotifications';
+import { useAuth } from '@/context/AuthContext';
+import { chargerPreferences, resynchroniserEnSilence } from '@/services/notificationsPush';
+import { jouerSon } from '@/utils/sons';
 import { notificationsAPI, messagesAPI, profilAPI, dettesAPI, fournisseursAPI } from '@/services/api';
 import { EcranAccesBloque, BandeauEssai, BandeauLimite, BandeauQuota } from './AccesPayant';
 import ModalPasserPro from './ModalPasserPro';
@@ -23,7 +28,8 @@ const DELAI_PRECHARGEMENT = 3000;
 const Layout = () => {
   const isMobile = useIsMobile();
   const [nbNotifs, setNbNotifs] = useState(0);
-  const [nbMessages, setNbMessages] = useState(0);
+  const [nbMessages, setNbMessagesEtat] = useState(0);
+  const { utilisateur } = useAuth();
   // Badges du menu : dettes en cours (en cours + en retard) et commandes fournisseurs en cours
   const [nbDettes, setNbDettes] = useState(0);
   const [nbCommandes, setNbCommandes] = useState(0);
@@ -38,6 +44,61 @@ const Layout = () => {
   // Limite du jour du plan atteinte (réponse QUOTA_JOUR, ou compteur du profil) : bandeau
   // permanent avec un lien vers Paramètres › Abonnement, jusqu'au rechargement de la page
   const [quotaAtteint, setQuotaAtteint] = useState(false);
+
+  // ── Nouveaux messages / notifications : son (appli ouverte) et push ──────────
+  // Son à la HAUSSE des compteurs, jamais au premier chargement (valeurs encore inconnues)
+  const messagesConnus = useRef(null);
+  const setNbMessages = (n) => {
+    if (messagesConnus.current !== null && n > messagesConnus.current) jouerSon('messages');
+    messagesConnus.current = n;
+    setNbMessagesEtat(n);
+  };
+  const notifsNonLuesConnues = useRef(null); // ids des notifications non lues déjà vues
+  const recevoirNotifications = (liste) => {
+    const nonLues = liste.filter(n => !n.lu);
+    const connues = notifsNonLuesConnues.current;
+    if (connues) {
+      const nouvelles = nonLues.filter(n => !connues.has(n.id));
+      if (nouvelles.length) jouerSon(nouvelles.some(n => n.type === 'RAPPEL_DETTE') ? 'rappels' : 'compte');
+    }
+    notifsNonLuesConnues.current = new Set(nonLues.map(n => n.id));
+    setNbNotifs(nonLues.length);
+  };
+
+  // Préférences de notification, puis abonnement push de cet appareil ré-enregistré en silence
+  useEffect(() => {
+    chargerPreferences().then(() => resynchroniserEnSilence(utilisateur?.uid)).catch(() => {});
+  }, [utilisateur?.uid]);
+
+  // Push reçu pendant que l'appli est au premier plan (public/sw.js) : son de l'appli, badges et
+  // pages ouvertes rafraîchis ; clic sur une notification : changement de page sans rechargement
+  useEffect(() => {
+    if (!('serviceWorker' in navigator)) return undefined;
+    const surMessage = async (e) => {
+      const d = e.data || {};
+      if (d.type === 'gestrack:ouvrir') {
+        e.ports?.[0]?.postMessage('ok');
+        try { const u = new URL(d.url); navigate(u.pathname + u.search); } catch { /* adresse invalide */ }
+        return;
+      }
+      if (d.type !== 'gestrack:push') return;
+      e.ports?.[0]?.postMessage('ok');
+      if (!d.silent) jouerSon(d.kind);
+      try {
+        if (d.kind === 'messages') {
+          const { data } = await messagesAPI.refresh();
+          setNbMessages(data.filter(m => !m.lu).length);
+          window.dispatchEvent(new CustomEvent('gestrack:donnees-push', { detail: { kind: 'messages', data } }));
+        } else {
+          const { data } = await notificationsAPI.refresh();
+          recevoirNotifications(data);
+          window.dispatchEvent(new CustomEvent('gestrack:donnees-push', { detail: { kind: 'notifications', data } }));
+        }
+      } catch { /* hors ligne : rafraîchi au prochain relevé */ }
+    };
+    navigator.serviceWorker.addEventListener('message', surMessage);
+    return () => navigator.serviceWorker.removeEventListener('message', surMessage);
+  }, []); // eslint-disable-line
 
   useEffect(() => {
     const minuteur = setTimeout(prechargerPagesApplication, DELAI_PRECHARGEMENT);
@@ -58,7 +119,7 @@ const Layout = () => {
         .catch(() => {});
     }
     // Fournisseurs : module de la version Pro (pas de badge en version gratuite)
-    if (!modeLimite && (premier || depuis(ROUTES.fournisseurs))) {
+    if (!modeLimite && (premier || depuis(ROUTES.fournisseurs, ROUTES.commandes))) {
       fournisseursAPI.getAll()
         .then(({ data }) => setNbCommandes(data.filter(c => c.statut === 'EN_ATTENTE' || c.statut === 'EN_COURS').length))
         .catch(() => {});
@@ -117,8 +178,7 @@ const Layout = () => {
     const chargerNotifs = async () => {
       try {
         const { data } = await notificationsAPI.getAll();
-        const nonLues = data.filter(n => !n.lu).length;
-        setNbNotifs(nonLues);
+        recevoirNotifications(data);
       } catch {
         // silencieux
       }
@@ -191,6 +251,7 @@ const Layout = () => {
             <>
               <BandeauEssai acces={acces} />
               <BandeauLimite acces={acces} />
+              <BandeauNotifications />
               {/* Pas sur la page Abonnement, qui l'explique déjà */}
               <BandeauQuota visible={quotaAtteint && !(pathname === ROUTES.parametres && search.includes('onglet=abonnement'))} />
               <div style={{ flex: 1, minHeight: 0 }}>
@@ -213,6 +274,8 @@ const Layout = () => {
         <BarreMobile nbDettes={nbDettes}
           pageVerrouillee={pageVerrouillee} onPageVerrouillee={surPageVerrouillee} />
       )}
+      {/* Proposition d'installation de l'appli : téléphone, tablette et ordinateur */}
+      <BandeauInstallerApp />
       {passerPro && <ModalPasserPro detail={passerPro} onFermer={() => setPasserPro(null)} />}
     </div>
   );

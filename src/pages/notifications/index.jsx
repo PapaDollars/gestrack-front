@@ -39,7 +39,13 @@ const Notifications = () => {
     }
   };
 
-  useEffect(() => { chargerNotifications(); }, []);
+  useEffect(() => {
+    chargerNotifications();
+    // Notification push reçue appli ouverte : liste déjà relue par le Layout, affichée tout de suite
+    const surPush = (e) => { if (e.detail?.kind === 'notifications') setNotifications(e.detail.data); };
+    window.addEventListener('gestrack:donnees-push', surPush);
+    return () => window.removeEventListener('gestrack:donnees-push', surPush);
+  }, []); // eslint-disable-line
 
   const marquerLu = async (id) => {
     try {

@@ -6,7 +6,7 @@ import {
   faBars, faTimes,
   faWarehouse, faChartLine,
   faWallet, faChevronDown, faChevronUp, faBookOpen, faReceipt, faTruck, faCog,
-  faCommentDots, faLock, faShieldAlt, faFileContract, faEnvelope,
+  faCommentDots, faLock, faShieldAlt, faFileContract, faEnvelope, faClipboardList,
 } from '@fortawesome/free-solid-svg-icons';
 import logo from '@/assets/img/logo-gt.png';
 import { ROUTES, EMAIL_CONTACT, mailto } from '@/utils/url/frontend';
@@ -43,7 +43,9 @@ const Sidebar = ({ nbMessages = 0, nbDettes = 0, nbCommandes = 0, pageVerrouille
     { to: ROUTES.factures,   icon: faReceipt,           label: 'Factures' },
     { to: ROUTES.boutique,     icon: faStore,             label: 'Boutique' },
     { to: ROUTES.magasin,      icon: faWarehouse,         label: 'Magasin' },
-    { to: ROUTES.fournisseurs, icon: faTruck,             label: 'Fournisseurs', badge: nbCommandes, couleurBadge: '#f97316' },
+    { to: ROUTES.fournisseurs, icon: faTruck,             label: 'Fournisseurs' },
+    // Commandes fournisseurs (comme Dettes à côté des Clients) : badge = commandes en cours
+    { to: ROUTES.commandes,    icon: faClipboardList,     label: 'Commandes', badge: nbCommandes, couleurBadge: '#f97316' },
   ];
 
   const liensApres = [

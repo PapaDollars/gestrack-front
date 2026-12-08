@@ -1,6 +1,6 @@
 // Page Paramètres — page parente : titre, menu des onglets et affichage de l'onglet choisi.
-// Chaque onglet est une sous-page dans son propre dossier (apparences, applications, rappels,
-// vitrine, images, exports).
+// Chaque onglet est une sous-page dans son propre dossier (apparences, applications,
+// rappels-notifications, vitrine, images, exports). Menu : components/MenuParametres.jsx.
 import React, { useState } from 'react';
 import { Link, useOutletContext, useSearchParams } from 'react-router-dom';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
@@ -8,34 +8,32 @@ import { faCog, faBars, faChevronDown, faChevronUp, faLock } from '@fortawesome/
 import { moduleExclu } from '@/utils/acces';
 import { ROUTES } from '@/utils/url/frontend';
 import useIsMobile from '@/hooks/useIsMobile';
-import MenuParametres, { ONGLETS } from '@/pages/parametres/components/MenuParametres';
+import MenuParametres, { ALIAS_ONGLETS, ongletParId } from '@/pages/parametres/components/MenuParametres';
 import Apparences from '@/pages/parametres/apparences';
 import Applications from '@/pages/parametres/applications';
-import Rappels from '@/pages/parametres/rappels';
+import RappelsNotifications from '@/pages/parametres/rappels-notifications';
 import Profil from '@/pages/parametres/mon-compte/profil';
 import Securite from '@/pages/parametres/mon-compte/securite';
 import ParametresFactures from '@/pages/parametres/factures';
 import SectionVitrine from '@/pages/parametres/vitrine';
 import SectionImages from '@/pages/parametres/images';
-import SectionExport from '@/pages/parametres/exports';
+import PageExports from '@/pages/parametres/exports/PageExports';
 import SectionDepots from '@/pages/parametres/depots';
 import Abonnement from '@/pages/parametres/abonnement';
 
-// Libellés de l'onglet affiché : [parent, sous-onglet] ou [onglet]
+// Libellé de l'onglet affiché (fil d'Ariane)
 const cheminOnglet = (id) => {
-  for (const o of ONGLETS) {
-    if (o.id === id) return [o.label];
-    const enfant = o.enfants?.find(e => e.id === id);
-    if (enfant) return [o.label, enfant.label];
-  }
-  return [];
+  const o = ongletParId(id);
+  return o ? [o.label] : [];
 };
 
 const Parametres = () => {
   // Onglet dans l'adresse (?onglet=compte-profil…) : lien direct depuis la barre du haut, et
   // l'onglet reste affiché après actualisation de la page
   const [params, setParams] = useSearchParams();
-  const onglet = params.get('onglet') || 'compte-profil';
+  // Anciennes adresses (?onglet=rappels, export-clients…) : redirigées vers l'onglet regroupé
+  const demande = params.get('onglet') || 'compte-profil';
+  const onglet = ALIAS_ONGLETS[demande] || demande;
   const setOnglet = (id) => setParams({ onglet: id }, { replace: true });
   const [menuMobileOuvert, setMenuMobileOuvert] = useState(false);
   const isMobile = useIsMobile(768);
@@ -44,15 +42,13 @@ const Parametres = () => {
   const vitrineExclue = moduleExclu(acces, 'catalogue');
 
   const choisir = (id) => { setOnglet(id); setMenuMobileOuvert(false); };
-  // Contenu de chaque onglet. Les deux listes d'export rendent le même composant :
-  // React le conserve en passant de l'une à l'autre (listes chargées et cases cochées gardées).
   const contenus = {
     'apparence':       <Apparences />,
     'compte-profil':   <Profil />,
     'compte-securite': <Securite />,
     'abonnement':      <Abonnement />,
     'application':     <Applications />,
-    'rappels':         <Rappels />,
+    'notifications':   <RappelsNotifications />,
     'factures':        <ParametresFactures />,
     'depots':          <SectionDepots acces={acces} />,
     'vitrine':         vitrineExclue ? (
@@ -68,8 +64,7 @@ const Parametres = () => {
       </div>
     ) : <SectionVitrine acces={acces} />,
     'images':          <SectionImages acces={acces} />,
-    'export-clients':  <SectionExport vue="clients" />,
-    'export-produits': <SectionExport vue="produits" />,
+    'export':          <PageExports vueInitiale={demande === 'export-produits' ? 'produits' : 'clients'} />,
   };
 
   return (

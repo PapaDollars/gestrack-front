@@ -7,8 +7,9 @@ import { clientsAPI, produitsAPI } from '@/services/api';
 import { imprimerListeClients, imprimerListeProduits } from '@/utils/pdfTemplates';
 import AutocompleteFiltre from '@/components/common/AutocompleteFiltre';
 import { FILTRES_CLIENTS, FILTRES_PRODUITS, FILTRES_STOCK } from '@/pages/parametres/exports/constants';
-import { filtrerParSource, filtrerProduitsExport } from '@/pages/parametres/exports/utils';
+import { filtrerParSource, filtrerProduitsExport, cleDepot, DEPOT_PRINCIPAL } from '@/pages/parametres/exports/utils';
 import BoutonFiltre from '@/pages/parametres/exports/components/BoutonFiltre';
+import ModalImpressionProduits from '@/pages/parametres/exports/components/ModalImpressionProduits';
 import useDepots, { nomDepot } from '@/hooks/useDepots';
 import { categoriesAvecSoldes, dansCategorie, styleCategorie, iconeCategorie } from '@/utils/soldes';
 
@@ -28,6 +29,15 @@ const SectionExport = ({ vue }) => {
   const [filtreProduits, setFiltreProduits] = useState('tous');
   const [filtreStockExport, setFiltreStockExport] = useState('');
   const [filtreCategorieExport, setFiltreCategorieExport] = useState('');
+  const [modalImpression, setModalImpression] = useState(false);
+
+  // Plusieurs dépôts : chaque produit du magasin est rattaché à son dépôt (filtre, étiquette, PDF)
+  const aDesDepots = depots.length > 0;
+  const libelleDepot = (p) => {
+    const d = p.depotId ? depots.find(x => x.id === p.depotId) : null;
+    return `${nomDepot(depots, p.depotId, nomPrincipal)}${d?.archive ? ' (archivé)' : ''}`;
+  };
+  const libelleSource = (p) => (p._source === 'Magasin' && aDesDepots ? libelleDepot(p) : p._source);
 
   const chargerClients = async () => {
     if (clients) return;
@@ -95,12 +105,29 @@ const SectionExport = ({ vue }) => {
     imprimerListeClients(selection);
   };
 
-  const exportProduits = () => {
-    const selection = (produits || []).filter(p => selProduits[p.id + p._source])
-      .map(p => (p._source === 'Magasin' && depots.length > 0 ? { ...p, _source: `Magasin — ${nomDepot(depots, p.depotId, nomPrincipal)}` } : p));
+  // Après la fenêtre « avec / sans prix d'achat » (code de l'application déjà vérifié si avec)
+  const exportProduits = async ({ avecPrixAchat, fenetre }) => {
+    let selection = (produits || []).filter(p => selProduits[p.id + p._source]);
     if (!selection.length) return;
-    imprimerListeProduits(selection);
+    if (avecPrixAchat) {
+      const ids = (source) => selection.filter(p => p._source === source).map(p => p.id);
+      const { data } = await produitsAPI.prixAchatExport({ boutique: ids('Boutique'), magasin: ids('Magasin') });
+      selection = selection.map(p => ({ ...p, prixAchat: (p._source === 'Boutique' ? data.boutique : data.magasin)?.[p.id] ?? null }));
+    }
+    // Plusieurs dépôts : une section par dépôt dans le document
+    selection = selection.map(p => (p._source === 'Magasin' && aDesDepots ? { ...p, _source: `Magasin — ${libelleDepot(p)}` } : p));
+    imprimerListeProduits(selection, { avecPrixAchat, fenetre });
   };
+
+  // Boutons de source : avec plusieurs dépôts, « Magasin » est détaillé dépôt par dépôt (seulement
+  // ceux qui ont des produits ; le dépôt principal en premier)
+  const depotsPresents = new Set((produits || []).filter(p => p._source === 'Magasin').map(cleDepot));
+  const filtresSources = aDesDepots ? [
+    ...FILTRES_PRODUITS.filter(f => f.val !== 'magasin'),
+    ...[{ id: DEPOT_PRINCIPAL }, ...depots]
+      .filter(d => depotsPresents.has(`depot:${d.id}`))
+      .map(d => ({ val: `depot:${d.id}`, label: d.id === DEPOT_PRINCIPAL ? nomPrincipal : `${d.nom}${d.archive ? ' (archivé)' : ''}` })),
+  ] : FILTRES_PRODUITS;
 
   const clientsFiltres = filtreClients === 'avec_dette'
     ? (clients || []).filter(c => c.totalDette > 0)
@@ -147,7 +174,7 @@ const SectionExport = ({ vue }) => {
         {vue === 'produits' && ouvertProduits && (
           <button className="btn btn-sm d-flex align-items-center gap-1"
             style={{ background: '#00d4aa', color: '#fff', borderRadius: 8 }}
-            onClick={exportProduits}
+            onClick={() => setModalImpression(true)}
             disabled={!Object.values(selProduits).some(Boolean)}>
             <FontAwesomeIcon icon={faPrint} /> Imprimer
           </button>
@@ -237,7 +264,7 @@ const SectionExport = ({ vue }) => {
                   Sélectionner tout
                 </label>
                 <div className="d-flex gap-2 flex-wrap">
-                  {FILTRES_PRODUITS.map(f => (
+                  {filtresSources.map(f => (
                     <BoutonFiltre key={f.val} actif={filtreProduits === f.val} label={f.label}
                       onClick={() => appliquerFiltreProduits(f.val)} />
                   ))}
@@ -265,7 +292,7 @@ const SectionExport = ({ vue }) => {
                       <span className="fw-semibold flex-grow-1">{p.nom}</span>
                     </div>
                     <div className="d-flex align-items-center gap-2 ms-4 mt-1">
-                      <span className="badge" style={{ background: p._source === 'Magasin' ? '#dbeafe' : '#dcfce7', color: p._source === 'Magasin' ? '#1e40af' : '#166534', fontSize: 'var(--txt-xs)' }}>{p._source}</span>
+                      <span className="badge" style={{ background: p._source === 'Magasin' ? '#dbeafe' : '#dcfce7', color: p._source === 'Magasin' ? '#1e40af' : '#166534', fontSize: 'var(--txt-xs)' }}>{libelleSource(p)}</span>
                       <span className="text-muted small">{p.categorie}</span>
                       <span style={{ color: '#00a881', fontSize: 'var(--txt-sm)', fontWeight: 600 }}>
                         {new Intl.NumberFormat('fr-CM', { style: 'currency', currency: 'XAF', maximumFractionDigits: 0 }).format(p.prixVente)}
@@ -281,6 +308,13 @@ const SectionExport = ({ vue }) => {
           )}
         </div>
       </div>
+      )}
+
+      {modalImpression && (
+        <ModalImpressionProduits
+          nbProduits={Object.values(selProduits).filter(Boolean).length}
+          onImprimer={exportProduits}
+          onFermer={() => setModalImpression(false)} />
       )}
     </div>
   );

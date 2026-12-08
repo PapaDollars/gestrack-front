@@ -1,5 +1,6 @@
 // Modal détail commande fournisseur — enregistrement et validation des livraisons
 import React, { useState } from 'react';
+import { imageOptimisee } from '@/utils/images';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faEdit, faTrash, faTimes, faSpinner, faLink, faCheck } from '@fortawesome/free-solid-svg-icons';
 import { fournisseursAPI, invalidateCache, estMisEnAttente } from '@/services/api';
@@ -18,6 +19,7 @@ export const STATUTS = {
 };
 
 const ModalDetailCommande = ({ commande, produit = null, onFermer, onActualiser, onModifier, onSupprimer }) => {
+  const photo = commande.imageUrl || produit?.image || null;
   const { formatMontant } = useParametres();
   const [quantite, setQuantite] = useState('');
   const [date, setDate]         = useState(new Date().toISOString().split('T')[0]);
@@ -117,9 +119,16 @@ const ModalDetailCommande = ({ commande, produit = null, onFermer, onActualiser,
         <div className="modal-content border-0" style={{ borderRadius: 16, background: 'var(--bs-body-bg)' }}>
           {/* Mobile : titre + fermer sur la 1re ligne, actions sur la 2e ; écran large : une ligne */}
           <div className="modal-header border-0 px-3 px-sm-4 pt-4 pb-0 flex-wrap align-items-start gap-2">
-            <div className="flex-grow-1 min-w-0" style={{ flexBasis: 0 }}>
-              <h5 className="fw-bold mb-0 text-break" style={{ color: 'var(--bs-body-color)' }}>{commande.produitNom}</h5>
-              {commande.nomFournisseur && <div className="text-muted small">{commande.nomFournisseur}</div>}
+            <div className="flex-grow-1 min-w-0 d-flex align-items-center gap-3" style={{ flexBasis: 0 }}>
+              {/* Photo du produit : déjà en mémoire (commande ou produit lié), aucune lecture en plus */}
+              {photo && (
+                <img src={imageOptimisee(photo, 400)} alt="" className="flex-shrink-0 rounded-3"
+                  style={{ width: 108, aspectRatio: '3 / 2', objectFit: 'contain', background: 'var(--bs-secondary-bg)' }} />
+              )}
+              <div className="min-w-0">
+                <h5 className="fw-bold mb-0 text-break" style={{ color: 'var(--bs-body-color)' }}>{commande.produitNom}</h5>
+                {commande.nomFournisseur && <div className="text-muted small">{commande.nomFournisseur}</div>}
+              </div>
             </div>
             <div className="d-flex align-items-center justify-content-end gap-2 order-last order-sm-0 col-12 col-sm-auto">
               <button className="btn btn-sm d-flex align-items-center gap-1"

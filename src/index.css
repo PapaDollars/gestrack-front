@@ -189,3 +189,47 @@
   .dash-produits__grille { grid-template-columns: repeat(5, minmax(0, 1fr)); }
   .dash-produits__grille > .dash-produits__si-large { display: block; }
 }
+
+/* Bandeau « Installer GesTrack » (components/layout/BandeauInstallerApp.jsx). Visible sur TOUS
+   les écrans — aucune règle ne le masque selon la largeur, seule sa place change :
+   - téléphone (< 768 px) : en bas, pleine largeur, au-dessus de la barre de navigation du bas ;
+   - tablette (768–991 px) : carte en bas à droite, au-dessus de la barre du bas ;
+   - ordinateur (≥ 992 px, pas de barre du bas) : carte en bas à droite. */
+.bandeau-installer {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: calc(60px + env(safe-area-inset-bottom));
+  z-index: 1034; /* sous la barre du bas (1035), le menu ☰ (1040+) et les fenêtres (1050+) */
+  background: var(--bs-body-bg);
+  color: var(--bs-body-color);
+  border-top: 1px solid var(--bs-border-color);
+  box-shadow: 0 -4px 18px rgba(15, 23, 42, 0.14);
+  padding: 12px 14px;
+}
+@media (min-width: 768px) {
+  .bandeau-installer {
+    left: auto;
+    right: 20px;
+    bottom: calc(60px + env(safe-area-inset-bottom) + 16px);
+    width: 380px;
+    border: 1px solid var(--bs-border-color);
+    border-radius: 16px;
+    box-shadow: 0 10px 30px rgba(15, 23, 42, 0.22);
+    padding: 14px 16px;
+  }
+}
+@media (min-width: 992px) {
+  .bandeau-installer { right: 24px; bottom: 24px; z-index: 1036; }
+}
+
+/* Page Commandes — nom du fournisseur dans une carte : cliquable, souligné au survol */
+.lien-fournisseur { text-decoration: none; vertical-align: baseline; }
+.lien-fournisseur:hover,
+.lien-fournisseur:focus-visible { text-decoration: underline; color: var(--bs-body-color) !important; }
+
+/* Page Commandes — 3 cartes par ligne sur grand écran (≥ 1600 px) ; en dessous 2, sinon le
+   « Restant » et le lieu se coupent */
+@media (min-width: 1600px) {
+  .col-carte-commande { flex: 0 0 auto; width: 33.33333333%; }
+}
