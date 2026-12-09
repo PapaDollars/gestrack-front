@@ -5,6 +5,8 @@ import {
 } from '@fortawesome/free-solid-svg-icons';
 import { EMAIL_CONTACT } from '@/utils/url/frontend';
 
+export const DUREE_ESSAI_JOURS = 30;
+
 export const FEATURES = [
   {
     icon: faFileInvoiceDollar, color: '#f59e0b',
@@ -51,7 +53,15 @@ export const FEATURES = [
 export const FAQ_ITEMS = [
   {
     q: 'GesTrack est-il gratuit ?',
-    a: `Non, mais vous pouvez l'essayer gratuitement pendant 30 jours. Créez votre compte, puis contactez l'administrateur (${EMAIL_CONTACT}) : votre essai démarre dès que le compte est approuvé. Ensuite, choisissez le plan qui vous convient sur la page Tarifs (à partir de 11 500 FCFA par mois) ; vos données sont conservées.`,
+    a: `Non, mais vous pouvez l'essayer gratuitement pendant ${DUREE_ESSAI_JOURS} jours. Votre essai démarre dès la création de votre compte, sans attente. Ensuite, choisissez le plan qui vous convient sur la page Tarifs ; vos données sont conservées.`,
+  },
+  {
+    q: 'Que se passe-t-il à la fin de mon essai ou de mon abonnement ?',
+    a: 'Il n\'y a pas de version gratuite : l\'application passe en lecture seule. Vous voyez encore les dernières données enregistrées sur votre téléphone, mais vous ne pouvez plus rien ajouter ni modifier. Vos données restent conservées sur nos serveurs et réapparaissent entièrement dès que votre plan est activé.',
+  },
+  {
+    q: 'Puis-je me connecter avec mon compte Google ?',
+    a: 'Oui : le bouton « Continuer avec Google » crée votre compte ou vous connecte en un clic, sans mot de passe à retenir. Vous pouvez aussi utiliser votre adresse e-mail et un mot de passe.',
   },
   {
     q: 'Quelles fonctionnalités sont disponibles ?',
@@ -84,6 +94,10 @@ export const FAQ_ITEMS = [
   {
     q: 'Comment sont gérées les unités (ballo, dz, crt...) ?',
     a: 'GesTrack supporte toutes les unités : pièce, douzaine, paquet, carton, sac, ballo. Chaque produit peut avoir son propre ratio de conversion.',
+  },
+  {
+    q: 'Puis-je supprimer mon compte ?',
+    a: 'Oui, depuis Paramètres › Compte › Sécurité. Après confirmation par un code reçu par e-mail, votre compte et toutes vos données sont supprimés définitivement 30 jours plus tard. Pendant ces 30 jours, il suffit de vous reconnecter pour annuler la demande. Pensez à exporter vos données avant.',
   },
   {
     q: 'Comment contacter le support ?',

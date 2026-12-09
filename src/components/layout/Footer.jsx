@@ -49,7 +49,7 @@ const Footer = () => (
         </Link>
         {/* Écrire à l'administrateur de GesTrack (par e-mail) */}
         <a href={mailto(EMAIL_CONTACT)} className="text-decoration-none d-flex align-items-center gap-1" style={{ color: 'var(--bs-secondary-color)' }}
-          title="Écrire à l'administrateur par e-mail">
+          title="Écrire à l'équipe GesTrack par e-mail">
           <FontAwesomeIcon icon={faEnvelope} style={{ fontSize: 10 }} />
           Contact
         </a>

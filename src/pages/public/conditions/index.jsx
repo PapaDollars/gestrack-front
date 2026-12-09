@@ -33,16 +33,15 @@ const Conditions = () => (
 
     <Section titre="3. Accès, période d'essai et abonnement">
       <ul>
-        <li><strong>Approbation.</strong> Un nouveau compte doit être approuvé par
-          l'administrateur avant de pouvoir être utilisé.</li>
-        <li><strong>Essai gratuit.</strong> L'accès peut commencer par une période d'essai gratuite
-          (30 jours, sauf indication contraire dans l'application), avec des limites d'utilisation
-          par jour réduites. Il n'existe pas de version gratuite sans limite de durée : à la fin de
+        <li><strong>Essai gratuit.</strong> Un nouveau compte, dont l'adresse e-mail a été vérifiée
+          (code envoyé par e-mail ou connexion avec Google), commence aussitôt par une période
+          d'essai gratuite (30 jours, sauf indication contraire dans l'application), avec des
+          limites d'utilisation par jour réduites. Il n'existe pas de version gratuite sans limite de durée : à la fin de
           l'essai, la poursuite de l'utilisation demande un abonnement payant.</li>
         <li><strong>Plans et prix.</strong> Les plans, leurs fonctionnalités, leurs limites par jour
           et leurs prix sont présentés sur la page <Link to={ROUTES.tarifs}>Tarifs</Link>.
           L'abonnement est payé d'avance pour la durée choisie (1 mois, 3 mois ou 1 an) et activé
-          par l'administrateur à réception du paiement. Les prix peuvent évoluer : un nouveau prix
+          par l'équipe GesTrack à réception du paiement. Les prix peuvent évoluer : un nouveau prix
           ne s'applique jamais à une période déjà payée, seulement au renouvellement suivant.</li>
         <li><strong>Limites par jour.</strong> Chaque plan comprend un nombre de lectures et
           d'écritures par jour. Quand la limite du jour est atteinte, l'application est mise en
@@ -92,7 +91,7 @@ const Conditions = () => (
         Il est interdit de publier des produits illégaux, contrefaits ou dangereux, des contenus
         injurieux, haineux, obscènes ou trompeurs, ou d'utiliser le service pour du spam ou une
         fraude. Les contenus publiés peuvent être vérifiés automatiquement et masqués ; en cas de
-        manquement, l'administrateur peut masquer un contenu, suspendre ou supprimer un compte.
+        manquement, GesTrack peut masquer un contenu, suspendre ou supprimer un compte.
       </p>
     </Section>
 
@@ -122,9 +121,9 @@ const Conditions = () => (
         <li><strong>Suppression définitive.</strong> À l'issue du délai, le compte et toutes ses
           données (produits, stock, factures, clients, dettes, fournisseurs, finances, messages,
           photos, paramètres) sont supprimés définitivement et ne peuvent plus être récupérés,
-          même par l'administrateur. Une période d'abonnement non utilisée n'est pas remboursée.</li>
+          même par l'équipe GesTrack. Une période d'abonnement non utilisée n'est pas remboursée.</li>
         <li>Pensez à exporter vos données (Paramètres › Exports) avant de demander la suppression.</li>
-        <li>En cas de manquement grave à ces conditions (article 6), l'administrateur peut
+        <li>En cas de manquement grave à ces conditions (article 6), GesTrack peut
           suspendre ou supprimer un compte.</li>
       </ul>
     </Section>

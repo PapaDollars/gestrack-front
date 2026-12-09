@@ -148,7 +148,7 @@ const ModalSuppressionCompte = ({ email, onFermer }) => {
                   <FontAwesomeIcon icon={faExclamationTriangle} className="mt-1 flex-shrink-0" />
                   <span>
                     Une fois supprimées, ces données <strong>ne pourront plus être récupérées</strong>, ni par vous,
-                    ni par l'administrateur de GesTrack.
+                    ni par l'équipe GesTrack.
                   </span>
                 </div>
                 <ul className="mb-3 ps-3">

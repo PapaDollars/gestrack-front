@@ -15,7 +15,7 @@ export const titreEntree = ({ statut, plan }) => {
   if (statut === 'essai') return `Essai gratuit${plan ? ` (plan ${libellePlan(plan)})` : ''}`;
   if (statut === 'limite') return 'Version gratuite';
   if (statut === 'actif') return plan ? `Plan ${libellePlan(plan)}` : 'Version Pro';
-  if (statut === 'en_attente') return 'En attente d\'activation';
+  if (statut === 'en_attente') return 'Compte à activer';
   if (statut === 'bloque') return 'Compte bloqué';
   return 'Plan';
 };

@@ -108,7 +108,7 @@ const Tarifs = () => {
         <h1 className="fw-bold mb-2" style={{ fontSize: 'clamp(26px, 5vw, 38px)' }}>Tarifs GesTrack Pro</h1>
         <p className="mb-4 mx-auto" style={{ maxWidth: 560, color: 'rgba(255,255,255,0.75)' }}>
           Choisissez selon l'activité de votre commerce : le plan A.1 couvre la boutique ; A.2 et A.3 ajoutent le magasin de réserve et la page internet de vos produits,
-          puis envoyez votre demande à l'administrateur.
+          puis envoyez votre demande à l'équipe GesTrack.
         </p>
         {/* Lien vers le guide des plans (PDF) plus bas : défile jusqu'au bouton de téléchargement */}
         {donnees && (
@@ -274,7 +274,7 @@ const Tarifs = () => {
                       </ul>
                       <ol className="small ps-3 mb-0" style={{ color: '#475569' }}>
                         <li>Envoyez le message ci-contre à <strong>{contact}</strong> ;</li>
-                        <li>l'administrateur vous indique comment payer (Orange Money, MTN, espèces) ;</li>
+                        <li>l'équipe GesTrack vous indique comment payer (Orange Money, MTN, espèces) ;</li>
                         <li>votre abonnement est activé dès réception du paiement.</li>
                       </ol>
                     </div>
@@ -310,7 +310,7 @@ const Tarifs = () => {
                   <h6 className="fw-bold d-flex align-items-center gap-2"><FontAwesomeIcon icon={faGift} /> Essai gratuit de {donnees.essai.jours} jours</h6>
                   <p className="small mb-0">
                     Les pages du plan {donnees.essai.plan} (boutique, magasin, factures, catalogue…), avec {nombre(donnees.essai.lectures || 1000)} lectures et {nombre(donnees.essai.ecritures || 200)} écritures par jour, pour découvrir GesTrack
-                    avant de choisir. Activé par l'administrateur à la création du compte.
+                    avant de choisir. Démarré automatiquement à la création du compte.
                   </p>
                 </div>
               </div>

@@ -239,7 +239,7 @@ const Sidebar = ({ nbMessages = 0, nbDettes = 0, nbCommandes = 0, pageVerrouille
                 </NavLink>
                 {/* Écrire à l'administrateur de GesTrack (par e-mail) */}
                 <a href={mailto(EMAIL_CONTACT)} className="text-decoration-none d-flex align-items-center gap-1" style={{ color: 'rgba(255,255,255,0.6)' }}
-                  title="Écrire à l'administrateur par e-mail">
+                  title="Écrire à l'équipe GesTrack par e-mail">
                   <FontAwesomeIcon icon={faEnvelope} style={{ fontSize: 10 }} />
                   Contact
                 </a>

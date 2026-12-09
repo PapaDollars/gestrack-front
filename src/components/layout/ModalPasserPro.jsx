@@ -44,7 +44,7 @@ const ModalPasserPro = ({ detail = {}, onFermer }) => {
             )}
             <ol className="text-start small mb-3 ps-3" style={{ color: 'var(--bs-body-color)' }}>
               <li>Choisissez votre plan sur la page des tarifs ;</li>
-              <li>envoyez la demande à l'administrateur (le message est prérempli) ;</li>
+              <li>envoyez la demande à l'équipe GesTrack (le message est prérempli) ;</li>
               <li>votre compte est activé dès réception du paiement.</li>
             </ol>
             <div className="d-flex flex-column gap-2">
@@ -55,7 +55,7 @@ const ModalPasserPro = ({ detail = {}, onFermer }) => {
               </Link>
               <a href={mailto(EMAIL_CONTACT, { sujet: 'Passage à GesTrack Pro' })}
                 className="btn btn-light d-flex align-items-center justify-content-center gap-2" style={{ borderRadius: 10 }}>
-                <FontAwesomeIcon icon={faEnvelope} /> Contacter l'administrateur ({EMAIL_CONTACT})
+                <FontAwesomeIcon icon={faEnvelope} /> Contacter l'équipe GesTrack ({EMAIL_CONTACT})
               </a>
             </div>
           </div>

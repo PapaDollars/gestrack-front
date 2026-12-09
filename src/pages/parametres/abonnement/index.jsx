@@ -112,8 +112,10 @@ const Abonnement = () => {
                   ? <>Jusqu'au {dateFr(acces.dateLimiteAcces)} ({joursRestants} jour{joursRestants > 1 ? 's' : ''} restant{joursRestants > 1 ? 's' : ''})</>
                   : statut === 'limite' ? 'Sans date de fin' : null}
               </div>
-              <Link to={ROUTES.tarifs} className="btn btn-sm btn-light mt-3" style={{ borderRadius: 8 }}>
-                <FontAwesomeIcon icon={faTags} className="me-1" /> {statut === 'actif' ? 'Renouveler ou changer de plan' : 'Voir les plans'}
+              {/* Bouton principal de la page : bien visible (couleur de l'application) */}
+              <Link to={ROUTES.tarifs} className="btn text-white fw-semibold mt-3 px-4 py-2 d-inline-flex align-items-center gap-2"
+                style={{ background: '#00d4aa', borderRadius: 10, boxShadow: '0 4px 12px rgba(0,212,170,0.3)' }}>
+                <FontAwesomeIcon icon={faTags} /> {statut === 'actif' ? 'Renouveler ou changer de plan' : 'Choisir un plan'}
               </Link>
             </>
           )}

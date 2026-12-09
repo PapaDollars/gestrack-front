@@ -81,11 +81,14 @@ const ForgotPassword = () => {
       <div className="col-11 col-sm-8 col-md-5 col-lg-4">
         {/* Logo */}
         <div className="text-center mb-4">
-          <div className="d-inline-flex align-items-center justify-content-center rounded-3 mb-3 p-2"
-            style={{ background: '#e8f0ef', borderRadius: 14 }}>
-            <img src={logo} alt="GesTrack" style={{ height: 52, objectFit: 'contain' }} />
-          </div>
-          <h1 className="text-white fw-bold fs-3 mb-1">GesTrack</h1>
+          {/* Logo et nom : retour à la page d'accueil */}
+          <Link to={ROUTES.accueil} className="d-inline-block text-decoration-none" title="Page d'accueil de GesTrack">
+            <div className="d-inline-flex align-items-center justify-content-center rounded-3 mb-3 p-2"
+              style={{ background: '#e8f0ef', borderRadius: 14 }}>
+              <img src={logo} alt="GesTrack — page d'accueil" style={{ height: 52, objectFit: 'contain' }} />
+            </div>
+            <h1 className="text-white fw-bold fs-3 mb-1">GesTrack</h1>
+          </Link>
           <p className="text-white-50 small">Réinitialisation du mot de passe</p>
         </div>
 

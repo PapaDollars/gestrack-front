@@ -23,7 +23,7 @@ const messageErreur = (err) => {
   if (err?.code === 'ECONNABORTED' || !err?.response && err?.isAxiosError) {
     return 'Le serveur ne répond pas. Vérifiez votre connexion et réessayez.';
   }
-  if (err?.code === 'auth/user-disabled') return "Ce compte a été suspendu. Contactez l'administrateur.";
+  if (err?.code === 'auth/user-disabled') return "Ce compte a été suspendu. Contactez l'équipe GesTrack.";
   return err?.response?.data?.message || 'La connexion avec Google a échoué. Réessayez.';
 };
 

@@ -16,7 +16,7 @@ const lienInterne = (lien) => (typeof lien === 'string' && /^\/(?![\/\\])/.test(
 // Présentation selon le type : rappel de dette (par défaut), message de l'admin (diffusion),
 // accès GesTrack (approbation / essai / blocage), modération d'un produit.
 const TYPES_NOTIF = {
-  admin:      { titre: 'Message de l\'administrateur', icon: faBullhorn,  couleur: '#f59e0b', fond: '#fef3c7' },
+  admin:      { titre: 'Message de l\'équipe GesTrack', icon: faBullhorn,  couleur: '#f59e0b', fond: '#fef3c7' },
   acces:      { titre: 'Accès GesTrack',               icon: faCrown,     couleur: '#0369a1', fond: '#e0f2fe' },
   moderation: { titre: 'Modération',                   icon: faFlag,      couleur: '#dc2626', fond: '#fee2e2' },
 };

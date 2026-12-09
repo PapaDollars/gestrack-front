@@ -25,19 +25,21 @@ const TITRES_EXPIRE = {
 const CONTENUS = {
   ACCES_EN_ATTENTE: {
     icon: faHourglassHalf, couleur: '#d97706', fond: '#fef3c7',
-    titre: 'Compte en attente d\'approbation',
-    texte: 'Votre compte a bien été créé. Il doit être approuvé par l\'administrateur avant que vous puissiez utiliser GesTrack.',
+    // Rare : compte créé sans passer par l'inscription (code e-mail ou Google) — les inscriptions
+    // normales démarrent directement leur essai gratuit
+    titre: 'Compte à activer',
+    texte: 'Ce compte n\'a pas été créé par l\'inscription habituelle de GesTrack. Écrivez à l\'équipe GesTrack pour qu\'elle l\'active.',
   },
   // Fin de l'essai ou de l'abonnement (il n'y a plus de version gratuite) : choisir un plan
   ACCES_EXPIRE: {
     icon: faLock, couleur: '#dc2626', fond: '#fee2e2', choisirPlan: true,
     titre: 'Votre essai gratuit est terminé',
-    texte: 'Pour continuer à utiliser GesTrack, choisissez un plan (A.1 Basic, A.2 Pro ou A.3 Business) sur la page Tarifs, puis envoyez la demande à l\'administrateur. Toutes vos données sont conservées et réapparaissent dès l\'activation.',
+    texte: 'Pour continuer à utiliser GesTrack, choisissez un plan (A.1 Basic, A.2 Pro ou A.3 Business) sur la page Tarifs, puis envoyez la demande à l\'équipe GesTrack. Toutes vos données sont conservées et réapparaissent dès l\'activation.',
   },
   ACCES_BLOQUE: {
     icon: faBan, couleur: '#dc2626', fond: '#fee2e2',
     titre: 'Accès bloqué',
-    texte: 'L\'accès de votre compte à GesTrack a été bloqué par l\'administrateur.',
+    texte: 'L\'accès de votre compte a été suspendu par l\'équipe GesTrack.',
   },
 };
 
@@ -61,7 +63,7 @@ export const EcranAccesBloque = ({ acces }) => {
           <p className="text-muted mb-4">{c.texte}</p>
 
           <div className="rounded-3 p-3 mb-4 text-start" style={{ background: 'var(--bs-secondary-bg)' }}>
-            <div className="small text-muted mb-1">Contactez l'administrateur :</div>
+            <div className="small text-muted mb-1">Contactez l'équipe GesTrack :</div>
             <div className="fw-semibold d-flex align-items-center gap-2" style={{ color: 'var(--bs-body-color)' }}>
               <FontAwesomeIcon icon={faEnvelope} style={{ color: '#00d4aa' }} /> {EMAIL_CONTACT}
             </div>
@@ -80,7 +82,7 @@ export const EcranAccesBloque = ({ acces }) => {
           <div className="d-flex gap-2 justify-content-center flex-wrap">
             <a className={`btn ${c.choisirPlan ? 'btn-light' : 'text-white'} d-flex align-items-center gap-2`} style={c.choisirPlan ? { borderRadius: 10 } : { background: '#00d4aa', borderRadius: 10 }}
               href={mailto(EMAIL_CONTACT, { sujet, corps })}>
-              <FontAwesomeIcon icon={faEnvelope} /> Écrire à l'administrateur
+              <FontAwesomeIcon icon={faEnvelope} /> Écrire à l'équipe GesTrack
             </a>
             {!c.choisirPlan && (
               <Link to={ROUTES.tarifs} className="btn btn-light d-flex align-items-center gap-2" style={{ borderRadius: 10 }}>
@@ -88,7 +90,7 @@ export const EcranAccesBloque = ({ acces }) => {
               </Link>
             )}
             <button className="btn btn-light d-flex align-items-center gap-2" style={{ borderRadius: 10 }}
-              onClick={() => window.location.reload()} title="Vérifier si mon compte a été approuvé">
+              onClick={() => window.location.reload()} title="Vérifier si mon compte a été activé">
               <FontAwesomeIcon icon={faRedo} /> Vérifier
             </button>
             <button className="btn btn-light d-flex align-items-center gap-2" style={{ borderRadius: 10 }}
