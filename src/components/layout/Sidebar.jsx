@@ -6,7 +6,7 @@ import {
   faBars, faTimes,
   faWarehouse, faChartLine,
   faWallet, faChevronDown, faChevronUp, faBookOpen, faReceipt, faTruck, faCog,
-  faCommentDots, faLock, faShieldAlt, faFileContract, faEnvelope, faUserShield, faScaleBalanced, faClipboardList,
+  faCommentDots, faLock, faShieldAlt, faFileContract, faEnvelope, faUserShield, faScaleBalanced, faTags, faClipboardList,
 } from '@fortawesome/free-solid-svg-icons';
 import logo from '@/assets/img/logo-gt.png';
 import { ROUTES, EMAIL_CONTACT, mailto } from '@/utils/url/frontend';

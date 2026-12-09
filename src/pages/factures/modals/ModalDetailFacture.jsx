@@ -10,7 +10,9 @@ import { detailPaiement } from '@/pages/factures/constants';
 import useIsMobile from '@/hooks/useIsMobile';
 
 // ── Modal détails facture ─────────────────────────────────────────────────────
-const ModalDetailFacture = ({ facture, onFermer, onModifier, onSupprimer, onAppliquerRemise, formatMontant }) => {
+// onMasquer : ferme seulement cette fenêtre avant d'ouvrir celle d'une action (Modifier, Remise,
+// Supprimer). À distinguer de onFermer, qui peut ramener à la page d'origine (ex. dettes du client).
+const ModalDetailFacture = ({ facture, onFermer, onMasquer = onFermer, onModifier, onSupprimer, onAppliquerRemise, formatMontant }) => {
   const labelMoyen = facture.moyenPaiement === 'om' ? 'Orange Money'
                    : facture.moyenPaiement === 'mtn' ? 'MTN Money' : 'Espèces';
   const isMobile = useIsMobile();
@@ -153,7 +155,7 @@ const ModalDetailFacture = ({ facture, onFermer, onModifier, onSupprimer, onAppl
           <div className="modal-footer border-0 px-4 pb-4 gap-2 flex-wrap">
             <button className="btn d-flex align-items-center gap-2"
               style={{ background: 'rgba(239,68,68,0.12)', color: '#ef4444', borderRadius: 10 }}
-              onClick={() => { onFermer(); onSupprimer(facture); }}>
+              onClick={() => { onMasquer(); onSupprimer(facture); }}>
               <FontAwesomeIcon icon={faTrash} /> Supprimer
             </button>
             <button className="btn d-flex align-items-center gap-2"
@@ -163,12 +165,12 @@ const ModalDetailFacture = ({ facture, onFermer, onModifier, onSupprimer, onAppl
             </button>
             <button className="btn d-flex align-items-center gap-2"
               style={{ background: 'rgba(220,38,38,0.1)', color: '#dc2626', borderRadius: 10 }}
-              onClick={() => { onFermer(); onAppliquerRemise(facture); }}>
+              onClick={() => { onMasquer(); onAppliquerRemise(facture); }}>
               <FontAwesomeIcon icon={faPercent} /> {facture.remise > 0 ? 'Modifier la remise' : 'Remise'}
             </button>
             <button className="btn d-flex align-items-center gap-2"
               style={{ background: 'rgba(99,102,241,0.12)', color: '#6366f1', borderRadius: 10 }}
-              onClick={() => { onFermer(); onModifier(facture); }}>
+              onClick={() => { onMasquer(); onModifier(facture); }}>
               <FontAwesomeIcon icon={faEdit} /> Modifier
             </button>
             <button className="btn btn-light" onClick={onFermer}>Fermer</button>

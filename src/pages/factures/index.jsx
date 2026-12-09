@@ -87,6 +87,15 @@ const Factures = () => {
     }
   }, [searchParams, factures]); // eslint-disable-line
 
+  // Facture ouverte depuis les dettes d'un client : une fois l'action terminée (ou annulée), retour
+  // à ces dettes. Renvoie true si la page est quittée.
+  const revenirAuxDettes = () => {
+    if (!retourDettes.current) return false;
+    retourDettes.current = false;
+    navigate(-1);
+    return true;
+  };
+
   const apresSucces = (data) => {
     setFactures(prev => {
       const idx = prev.findIndex(f => f.id === data.id);
@@ -109,6 +118,7 @@ const Factures = () => {
       setConfirmSuppr(null);
       invalidateCache('produits', 'magasin');
       window.dispatchEvent(new CustomEvent('gestrack:stock-updated'));
+      revenirAuxDettes();
     } catch {
       toast.error('Erreur lors de la suppression');
     } finally {
@@ -334,8 +344,8 @@ const Factures = () => {
           factureToEdit={modalForm === 'new' ? null : modalForm}
           clients={clients}
           produits={produitsAvecDepot}
-          onFermer={() => setModalForm(null)}
-          onSucces={apresSucces}
+          onFermer={() => { setModalForm(null); revenirAuxDettes(); }}
+          onSucces={(data) => { apresSucces(data); revenirAuxDettes(); }}
         />
       )}
 
@@ -343,10 +353,10 @@ const Factures = () => {
       {factureDetail && (
         <ModalDetailFacture
           facture={factureDetail}
-          onFermer={() => {
-            if (retourDettes.current) { retourDettes.current = false; navigate(-1); return; }
-            setFactureDetail(null);
-          }}
+          onFermer={() => { if (!revenirAuxDettes()) setFactureDetail(null); }}
+          // Action (Modifier, Remise, Supprimer) : la fenêtre de détail se ferme sans quitter la
+          // page, sinon le retour aux dettes empêcherait la fenêtre de l'action de s'ouvrir
+          onMasquer={() => setFactureDetail(null)}
           onModifier={(f) => setModalForm(f)}
           onSupprimer={(f) => setConfirmSuppr(f)}
           onAppliquerRemise={(f) => setModalRemise(f)}
@@ -358,8 +368,8 @@ const Factures = () => {
       {modalRemise && (
         <ModalRemiseFacture
           facture={modalRemise}
-          onFermer={() => setModalRemise(null)}
-          onSucces={(data) => { apresSucces(data); setModalRemise(null); }}
+          onFermer={() => { setModalRemise(null); revenirAuxDettes(); }}
+          onSucces={(data) => { apresSucces(data); setModalRemise(null); revenirAuxDettes(); }}
           formatMontant={formatMontant}
         />
       )}
@@ -370,7 +380,7 @@ const Factures = () => {
           message={`Supprimer la facture ${confirmSuppr.numero} ?${confirmSuppr.detteId ? ' La dette associée sera également supprimée.' : ''} Cette action est irréversible.`}
           onConfirmer={supprimer}
           chargement={enSuppression}
-          onAnnuler={() => setConfirmSuppr(null)}
+          onAnnuler={() => { setConfirmSuppr(null); revenirAuxDettes(); }}
         />
       )}
     </div>
