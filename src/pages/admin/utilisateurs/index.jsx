@@ -54,7 +54,7 @@ const AdminUtilisateurs = () => {
         approuver: extra.plan === 'SM'
           ? `Offre sur devis activée (${extra.maxDepots} dépôt(s))${data.fraisDepots?.prix ? ` — frais de dépôts à encaisser : ${new Intl.NumberFormat('fr-FR').format(data.fraisDepots.prix)} FCFA` : ''}`
           : `Version Pro activée (plan ${extra.plan})`, essai: 'Essai de 30 jours activé',
-        limite: 'Version gratuite limitée activée', bloquer: 'Accès bloqué', prolonger: `Essai prolongé de ${extra.jours} jours`,
+        bloquer: 'Accès bloqué', prolonger: `Essai prolongé de ${extra.jours} jours`,
       };
       toast.success(`${messages[type] || 'Accès mis à jour'}${data.emailEnvoye ? ' — e-mail envoyé à l\'utilisateur' : ''}`);
       if (!data.emailEnvoye) toast.warning('L\'e-mail à l\'utilisateur n\'a pas pu partir (il a quand même reçu la notification dans l\'application).');

@@ -22,7 +22,6 @@ const dateLongue = (jour) => new Date(`${jour}T12:00:00`).toLocaleDateString('fr
 const couleur = (p) => (p >= 100 ? '#dc2626' : p >= 80 ? '#d97706' : '#16a34a');
 const libellePlan = (c) => {
   if (c.statutAcces === 'admin') return 'Admin';
-  if (c.mode === 'limite') return 'Gratuit';
   if (c.statutAcces === 'essai') return `Essai ${c.plan || ''}`.trim();
   if (c.plan === 'SM') return 'Sur devis';
   return c.plan || STATUTS_ACCES[c.statutAcces]?.label || '—';

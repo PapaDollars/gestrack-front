@@ -21,7 +21,9 @@ const Conditions = () => (
 
     <Section titre="2. Compte utilisateur">
       <ul>
-        <li>Un compte est créé avec une adresse e-mail vérifiée par un code et un mot de passe.</li>
+        <li>Un compte est créé avec une adresse e-mail vérifiée par un code et un mot de passe, ou
+          avec « Continuer avec Google ». Un compte Google ne peut être relié qu'à un seul compte
+          GesTrack, celui qui porte la même adresse e-mail.</li>
         <li>Vous êtes responsable de la confidentialité de votre mot de passe de connexion et du
           code de l'application, et de toute action effectuée depuis votre compte.</li>
         <li>Les informations fournies doivent être exactes. Un compte est personnel à son
@@ -29,14 +31,32 @@ const Conditions = () => (
       </ul>
     </Section>
 
-    <Section titre="3. Accès, période d'essai et accès payant">
-      <p>
-        Un nouveau compte peut nécessiter l'approbation de l'administrateur. L'accès commence par
-        une période d'essai gratuite dont la durée est indiquée dans l'application ; à son terme,
-        la poursuite de l'utilisation est soumise à l'activation d'un accès payant auprès de
-        l'administrateur. Pendant une suspension ou à la fin de l'essai, vos données sont
-        conservées et redeviennent accessibles dès la réactivation.
-      </p>
+    <Section titre="3. Accès, période d'essai et abonnement">
+      <ul>
+        <li><strong>Approbation.</strong> Un nouveau compte doit être approuvé par
+          l'administrateur avant de pouvoir être utilisé.</li>
+        <li><strong>Essai gratuit.</strong> L'accès peut commencer par une période d'essai gratuite
+          (30 jours, sauf indication contraire dans l'application), avec des limites d'utilisation
+          par jour réduites. Il n'existe pas de version gratuite sans limite de durée : à la fin de
+          l'essai, la poursuite de l'utilisation demande un abonnement payant.</li>
+        <li><strong>Plans et prix.</strong> Les plans, leurs fonctionnalités, leurs limites par jour
+          et leurs prix sont présentés sur la page <Link to={ROUTES.tarifs}>Tarifs</Link>.
+          L'abonnement est payé d'avance pour la durée choisie (1 mois, 3 mois ou 1 an) et activé
+          par l'administrateur à réception du paiement. Les prix peuvent évoluer : un nouveau prix
+          ne s'applique jamais à une période déjà payée, seulement au renouvellement suivant.</li>
+        <li><strong>Limites par jour.</strong> Chaque plan comprend un nombre de lectures et
+          d'écritures par jour. Quand la limite du jour est atteinte, l'application est mise en
+          pause jusqu'au lendemain 9h00 (heure de Douala) : ce n'est pas une panne, et aucune
+          donnée n'est perdue. Un plan supérieur offre des limites plus élevées.</li>
+        <li><strong>Fin de l'essai ou de l'abonnement.</strong> Le compte passe en <strong>lecture
+          seule</strong> : l'application affiche uniquement les dernières données déjà enregistrées
+          sur votre appareil, sans les actualiser, et ne permet plus d'ajouter ni de modifier quoi
+          que ce soit. Si ces données ne sont plus sur l'appareil (déconnexion, cache du navigateur
+          effacé, autre téléphone), plus rien n'est affiché tant qu'un plan n'est pas activé.</li>
+        <li><strong>Vos données restent conservées</strong> sur nos serveurs pendant une suspension
+          ou après la fin de l'abonnement, et réapparaissent entièrement dès la réactivation, sauf
+          si vous demandez la suppression de votre compte (article 8).</li>
+      </ul>
     </Section>
 
     <Section titre="4. Vos données">
@@ -87,18 +107,35 @@ const Conditions = () => (
       </p>
     </Section>
 
-    <Section titre="8. Fin d'utilisation">
+    <Section titre="8. Fin d'utilisation et suppression du compte">
       <p>
-        Vous pouvez cesser d'utiliser le service à tout moment et demander la suppression de votre
-        compte et de vos données par e-mail. Pensez à exporter vos données avant la suppression,
-        qui est définitive.
+        Vous pouvez cesser d'utiliser le service à tout moment. Ne pas renouveler son abonnement ne
+        supprime pas le compte : les données restent conservées (article 3).
       </p>
+      <ul>
+        <li><strong>Demande de suppression.</strong> Depuis l'application (Paramètres › Compte
+          › Sécurité › Supprimer mon compte), après confirmation par un code envoyé à votre adresse
+          e-mail, ou en écrivant à <a href={mailto(EDITEUR.email, { sujet: 'Suppression de mon compte' })}>{EDITEUR.email}</a>.</li>
+        <li><strong>Délai de 30 jours.</strong> Après la demande, vous êtes déconnecté et la
+          suppression a lieu 30 jours plus tard. Pendant ce délai, il suffit de vous reconnecter
+          pour annuler la demande : rien n'est supprimé.</li>
+        <li><strong>Suppression définitive.</strong> À l'issue du délai, le compte et toutes ses
+          données (produits, stock, factures, clients, dettes, fournisseurs, finances, messages,
+          photos, paramètres) sont supprimés définitivement et ne peuvent plus être récupérés,
+          même par l'administrateur. Une période d'abonnement non utilisée n'est pas remboursée.</li>
+        <li>Pensez à exporter vos données (Paramètres › Exports) avant de demander la suppression.</li>
+        <li>En cas de manquement grave à ces conditions (article 6), l'administrateur peut
+          suspendre ou supprimer un compte.</li>
+      </ul>
     </Section>
 
     <Section titre="9. Modification des conditions">
       <p>
-        Ces conditions peuvent évoluer avec le service. La date de mise à jour figure en haut de
-        cette page ; une modification importante sera signalée dans l'application.
+        Ces conditions, comme les plans et les prix, peuvent évoluer avec le service. La date de
+        mise à jour figure en haut de cette page ; une modification importante (prix, limites,
+        fonctionnement de l'accès) est signalée dans l'application avant de s'appliquer.
+        Continuer à utiliser le service après ce signalement vaut acceptation des nouvelles
+        conditions.
       </p>
     </Section>
 

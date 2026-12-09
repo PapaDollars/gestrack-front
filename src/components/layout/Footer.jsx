@@ -1,7 +1,7 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faShieldAlt, faBookOpen, faFileContract, faEnvelope } from '@fortawesome/free-solid-svg-icons';
+import { faShieldAlt, faBookOpen, faFileContract, faEnvelope, faTags, faUserShield, faScaleBalanced } from '@fortawesome/free-solid-svg-icons';
 import { ROUTES, EMAIL_CONTACT, mailto } from '@/utils/url/frontend';
 
 
@@ -22,7 +22,7 @@ const Footer = () => (
       </div>
 
       {/* Droite : liens + sécurité */}
-      <div className="d-flex align-items-center gap-3">
+      <div className="d-flex align-items-center gap-3 flex-wrap">
         <span className="d-flex align-items-center gap-1">
           <FontAwesomeIcon icon={faShieldAlt} style={{ color: '#00d4aa', fontSize: 10 }} />
           Données sécurisées
@@ -34,6 +34,18 @@ const Footer = () => (
         <Link to={ROUTES.conditions} className="text-decoration-none d-flex align-items-center gap-1" style={{ color: 'var(--bs-secondary-color)' }}>
           <FontAwesomeIcon icon={faFileContract} style={{ fontSize: 10 }} />
           Conditions
+        </Link>
+        <Link to={ROUTES.confidentialite} className="text-decoration-none d-flex align-items-center gap-1" style={{ color: 'var(--bs-secondary-color)' }}>
+          <FontAwesomeIcon icon={faUserShield} style={{ fontSize: 10 }} />
+          Confidentialité
+        </Link>
+        <Link to={ROUTES.mentionsLegales} className="text-decoration-none d-flex align-items-center gap-1" style={{ color: 'var(--bs-secondary-color)' }}>
+          <FontAwesomeIcon icon={faScaleBalanced} style={{ fontSize: 10 }} />
+          Mentions légales
+        </Link>
+        <Link to={ROUTES.tarifs} className="text-decoration-none d-flex align-items-center gap-1" style={{ color: 'var(--bs-secondary-color)' }}>
+          <FontAwesomeIcon icon={faTags} style={{ fontSize: 10 }} />
+          Tarifs
         </Link>
         {/* Écrire à l'administrateur de GesTrack (par e-mail) */}
         <a href={mailto(EMAIL_CONTACT)} className="text-decoration-none d-flex align-items-center gap-1" style={{ color: 'var(--bs-secondary-color)' }}

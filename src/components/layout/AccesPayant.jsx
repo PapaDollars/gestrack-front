@@ -15,16 +15,24 @@ const dateFr = (iso) => iso
   ? new Date(iso).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' })
   : '';
 
+// Titres de l'écran de fin d'accès selon la raison donnée par le serveur (services/accesService.js)
+const TITRES_EXPIRE = {
+  essai: 'Votre essai gratuit est terminé',
+  abonnement: 'Votre abonnement est terminé',
+  gratuit: 'La version gratuite n\'existe plus',
+};
+
 const CONTENUS = {
   ACCES_EN_ATTENTE: {
     icon: faHourglassHalf, couleur: '#d97706', fond: '#fef3c7',
     titre: 'Compte en attente d\'approbation',
     texte: 'Votre compte a bien été créé. Il doit être approuvé par l\'administrateur avant que vous puissiez utiliser GesTrack.',
   },
+  // Fin de l'essai ou de l'abonnement (il n'y a plus de version gratuite) : choisir un plan
   ACCES_EXPIRE: {
-    icon: faLock, couleur: '#dc2626', fond: '#fee2e2',
-    titre: 'Période gratuite terminée',
-    texte: 'Votre accès gratuit à GesTrack est arrivé à son terme. Contactez l\'administrateur pour passer à la version Pro et retrouver toutes vos données.',
+    icon: faLock, couleur: '#dc2626', fond: '#fee2e2', choisirPlan: true,
+    titre: 'Votre essai gratuit est terminé',
+    texte: 'Pour continuer à utiliser GesTrack, choisissez un plan (A.1 Basic, A.2 Pro ou A.3 Business) sur la page Tarifs, puis envoyez la demande à l\'administrateur. Toutes vos données sont conservées et réapparaissent dès l\'activation.',
   },
   ACCES_BLOQUE: {
     icon: faBan, couleur: '#dc2626', fond: '#fee2e2',
@@ -36,8 +44,9 @@ const CONTENUS = {
 // Écran plein contenu affiché à la place de l'application
 export const EcranAccesBloque = ({ acces }) => {
   const { utilisateur, deconnexion } = useAuth();
-  const c = CONTENUS[acces?.code] || CONTENUS.ACCES_EN_ATTENTE;
-  const sujet = 'Activation de mon compte GesTrack Pro';
+  const base = CONTENUS[acces?.code] || CONTENUS.ACCES_EN_ATTENTE;
+  const c = base.choisirPlan ? { ...base, titre: TITRES_EXPIRE[acces?.raison] || base.titre } : base;
+  const sujet = c.choisirPlan ? 'Choix de mon plan GesTrack' : 'Activation de mon compte GesTrack Pro';
   const corps = `Bonjour,\n\nJe souhaite activer mon compte GesTrack (${utilisateur?.email || ''}).\n\nMerci.`;
 
   return (
@@ -61,14 +70,23 @@ export const EcranAccesBloque = ({ acces }) => {
             )}
           </div>
 
+          {c.choisirPlan && (
+            <Link to={ROUTES.tarifs} className="btn text-white w-100 d-flex align-items-center justify-content-center gap-2 mb-3 py-2 fw-semibold"
+              style={{ background: '#00d4aa', borderRadius: 10 }}>
+              <FontAwesomeIcon icon={faCrown} /> Choisir mon plan
+            </Link>
+          )}
+
           <div className="d-flex gap-2 justify-content-center flex-wrap">
-            <a className="btn text-white d-flex align-items-center gap-2" style={{ background: '#00d4aa', borderRadius: 10 }}
+            <a className={`btn ${c.choisirPlan ? 'btn-light' : 'text-white'} d-flex align-items-center gap-2`} style={c.choisirPlan ? { borderRadius: 10 } : { background: '#00d4aa', borderRadius: 10 }}
               href={mailto(EMAIL_CONTACT, { sujet, corps })}>
               <FontAwesomeIcon icon={faEnvelope} /> Écrire à l'administrateur
             </a>
-            <Link to={ROUTES.tarifs} className="btn btn-light d-flex align-items-center gap-2" style={{ borderRadius: 10 }}>
-              <FontAwesomeIcon icon={faTags} /> Voir les tarifs
-            </Link>
+            {!c.choisirPlan && (
+              <Link to={ROUTES.tarifs} className="btn btn-light d-flex align-items-center gap-2" style={{ borderRadius: 10 }}>
+                <FontAwesomeIcon icon={faTags} /> Voir les tarifs
+              </Link>
+            )}
             <button className="btn btn-light d-flex align-items-center gap-2" style={{ borderRadius: 10 }}
               onClick={() => window.location.reload()} title="Vérifier si mon compte a été approuvé">
               <FontAwesomeIcon icon={faRedo} /> Vérifier
@@ -121,33 +139,25 @@ export const BandeauEssai = ({ acces }) => {
   );
 };
 
-// Bandeau de la version gratuite limitée : modules disponibles, consommation du jour et
-// lien vers les tarifs (masquable pour la session)
-export const BandeauLimite = ({ acces }) => {
-  const cle = 'gestrack_bandeau_limite_masque';
-  const [masque, setMasque] = useState(() => {
-    try { return sessionStorage.getItem(cle) === '1'; } catch { return false; }
-  });
-  if (masque || acces?.autorise === false || acces?.mode !== 'limite') return null;
-  const masquer = () => {
-    setMasque(true);
-    try { sessionStorage.setItem(cle, '1'); } catch { /* navigation privée */ }
-  };
-  const l = acces.limites;
-  const u = acces.usage;
+// Bandeau du mode lecture seule (essai ou abonnement terminé) : l'appli montre les dernières
+// données enregistrées sur l'appareil, sans appeler le serveur. Toujours visible (pas de
+// bouton pour le masquer) : le client doit savoir que ces données ne sont plus actualisées.
+export const BandeauLectureSeule = ({ acces }) => {
+  const titre = TITRES_EXPIRE[acces?.raison] || TITRES_EXPIRE.essai;
   return (
     <div className="d-flex align-items-center gap-2 px-3 py-2 mb-3 flex-wrap"
-      style={{ borderRadius: 12, background: '#fef3c7', color: '#92400e', fontSize: 'var(--txt-base)' }}>
+      style={{ borderRadius: 12, background: '#fee2e2', color: '#991b1b', fontSize: 'var(--txt-base)' }}>
       <FontAwesomeIcon icon={faLock} />
-      <span className="flex-grow-1">
-        <strong>{acces.aboExpire ? 'Abonnement terminé — version gratuite' : 'Version gratuite'}</strong> : Clients, Dettes et Boutique
-        {l && <> · {u ? `${u.lectures} / ` : ''}{l.lectures} lectures et {u ? `${u.ecritures} / ` : ''}{l.ecritures} écritures par jour</>}.
+      <span className="flex-grow-1" style={{ minWidth: 200 }}>
+        <strong>{titre} — lecture seule.</strong> Vous voyez les dernières données enregistrées sur cet appareil,
+        elles ne sont plus actualisées. Pour ajouter, modifier ou recharger vos données, choisissez un plan.
       </span>
-      <Link to={ROUTES.tarifs} className="btn btn-sm text-white" style={{ background: '#d97706', borderRadius: 8 }}>
-        Passer à la version Pro
+      <Link to={ROUTES.tarifs} className="btn btn-sm text-white d-flex align-items-center gap-1" style={{ background: '#dc2626', borderRadius: 8 }}>
+        <FontAwesomeIcon icon={faCrown} /> Choisir mon plan
       </Link>
-      <button className="btn btn-sm p-1" style={{ color: 'inherit' }} onClick={masquer} title="Masquer">
-        <FontAwesomeIcon icon={faTimes} />
+      <button className="btn btn-sm btn-light d-flex align-items-center gap-1" style={{ borderRadius: 8 }}
+        onClick={() => window.location.reload()} title="Vérifier si mon plan a été activé">
+        <FontAwesomeIcon icon={faRedo} /> Vérifier
       </button>
     </div>
   );

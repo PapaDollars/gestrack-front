@@ -1,24 +1,29 @@
 // Page de connexion GesTrack
 import React, { useState, useEffect } from 'react';
-import { useNavigate, Link } from 'react-router-dom';
+import { useNavigate, useLocation, Link } from 'react-router-dom';
 import { useAuth } from '@/context/AuthContext';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faEnvelope, faLock, faEye, faEyeSlash, faSpinner } from '@fortawesome/free-solid-svg-icons';
 import logo from '@/assets/img/logo.png';
 import { ROUTES } from '@/utils/url/frontend';
+import BoutonGoogle from '@/components/auth/BoutonGoogle';
+import { cheminRetour } from '@/services/googleIdentite';
 
 const Login = () => {
   const { connexion, erreur, utilisateur } = useAuth();
   const navigate = useNavigate();
+  const { search, state } = useLocation();
+  // Message transmis par une autre page (ex. demande de suppression du compte enregistrée)
+  const info = state?.info;
   const [email, setEmail] = useState('');
   const [motDePasse, setMotDePasse] = useState('');
   const [voir, setVoir] = useState(false);
   const [chargement, setChargement] = useState(false);
 
-  // Rediriger vers le dashboard si déjà connecté
+  // Rediriger vers la page demandée (?retour=, chemins internes) ou le dashboard si déjà connecté
   useEffect(() => {
-    if (utilisateur) navigate(ROUTES.dashboard, { replace: true });
-  }, [utilisateur, navigate]);
+    if (utilisateur) navigate(cheminRetour(search, ROUTES.dashboard), { replace: true });
+  }, [utilisateur, navigate, search]);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -45,12 +50,19 @@ const Login = () => {
           <div className="card-body p-4">
             <h5 className="fw-semibold mb-4 text-center" style={{ color: 'var(--bs-body-color)' }}>Connexion</h5>
 
+            {info && !erreur && (
+              <div className="alert alert-info py-2 small" role="status">{info}</div>
+            )}
+
             {erreur && (
               <div className="alert alert-danger d-flex align-items-center py-2" role="alert">
                 <FontAwesomeIcon icon={faLock} className="me-2 text-danger" />
                 <small>{erreur}</small>
               </div>
             )}
+
+            {/* Connexion Google en premier, puis « ou » et le formulaire email */}
+            <BoutonGoogle />
 
             <form onSubmit={handleSubmit}>
               {/* Email */}
@@ -115,7 +127,7 @@ const Login = () => {
             {/* Lien inscription */}
             <div className="text-center mt-3">
               <span className="text-muted small">Pas encore de compte ? </span>
-              <Link to={ROUTES.inscription} className="small fw-semibold text-decoration-none" style={{ color: '#00d4aa' }}>
+              <Link to={`${ROUTES.inscription}${search}`} className="small fw-semibold text-decoration-none" style={{ color: '#00d4aa' }}>
                 Créer un compte
               </Link>
             </div>

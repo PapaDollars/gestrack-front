@@ -17,10 +17,11 @@ export const EDITEUR = {
 // Prestataires techniques qui hébergent ou traitent des données pour le compte de GesTrack
 export const PRESTATAIRES = [
   { nom: 'Google Firebase (Google Cloud)', role: 'base de données et comptes utilisateurs' },
+  { nom: 'Google (connexion « Continuer avec Google »)', role: 'connexion avec un compte Google, si vous la choisissez' },
   { nom: 'Render',                         role: 'serveur de l\'application (API)' },
   { nom: 'Vercel',                         role: 'hébergement du site web' },
   { nom: 'Cloudinary',                     role: 'stockage des images des produits' },
   { nom: 'Brevo',                          role: 'envoi des e-mails (codes de vérification)' },
 ];
 
-export const DERNIERE_MAJ_LEGALE = 'octobre 2026';
+export const DERNIERE_MAJ_LEGALE = 'décembre 2026';

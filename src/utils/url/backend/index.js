@@ -15,7 +15,7 @@ export const PREFIXES_SANS_FILE_ATTENTE = ['/health', '/auth/', '/diag', '/inven
 
 export const ENDPOINTS = {
   sante: '/health',
-  // Plans d'abonnement, prix et version gratuite (public)
+  // Plans d'abonnement, prix et essai gratuit (public)
   plans: '/plans',
 
   auth: {
@@ -23,10 +23,16 @@ export const ENDPOINTS = {
     inscription:      '/auth/register',
     envoyerCodeReset: '/auth/reset-send-code',
     reinitialiserMdp: '/auth/reset-password',
+    // Connexion « Continuer avec Google » ; compte Google sans mot de passe ?
+    google:           '/auth/google',
+    methodeConnexion: '/auth/methode-connexion',
     moi:              '/auth/me',
     codeMotDePasse:   '/auth/me/mot-de-passe/code',
     motDePasse:       '/auth/me/mot-de-passe',
     codePrix:         '/auth/me/code-prix',
+    // Demande de suppression du compte (définitive après 30 jours, sauf reconnexion)
+    suppression:      '/auth/me/suppression',
+    codeSuppression:  '/auth/me/suppression/code',
     // Préférences de notification (Paramètres › Notifications)
     preferences:      '/auth/me/preferences',
   },

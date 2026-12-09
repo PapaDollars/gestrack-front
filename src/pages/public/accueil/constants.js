@@ -51,7 +51,7 @@ export const FEATURES = [
 export const FAQ_ITEMS = [
   {
     q: 'GesTrack est-il gratuit ?',
-    a: `Non, GesTrack est une application en version Pro. Créez votre compte, puis contactez l'administrateur (${EMAIL_CONTACT}) : votre compte est activé dès qu'il est approuvé, et vous avez alors accès à toutes les fonctionnalités.`,
+    a: `Non, mais vous pouvez l'essayer gratuitement pendant 30 jours. Créez votre compte, puis contactez l'administrateur (${EMAIL_CONTACT}) : votre essai démarre dès que le compte est approuvé. Ensuite, choisissez le plan qui vous convient sur la page Tarifs (à partir de 11 500 FCFA par mois) ; vos données sont conservées.`,
   },
   {
     q: 'Quelles fonctionnalités sont disponibles ?',

@@ -279,7 +279,7 @@ export const MOTS = [
 export const FAQ_ITEMS = [
   {
     q: 'GesTrack est-il gratuit ?',
-    a: `Non. Après l'inscription, votre compte doit être approuvé avant de pouvoir utiliser l'application ; un écran vous invite alors à contacter l'administrateur (${EMAIL_CONTACT}). Les forfaits sont présentés sur la page Tarifs. Si votre accès expire, vos données sont conservées et réapparaissent dès que le compte est de nouveau actif.`,
+    a: `Non, mais vous pouvez l'essayer gratuitement pendant 30 jours. Après l'inscription, votre compte doit être approuvé par l'administrateur (${EMAIL_CONTACT}). À la fin de l'essai, choisissez un plan sur la page Tarifs pour continuer : il n'y a pas de version gratuite. Si votre accès se termine, vos données sont conservées et réapparaissent dès que le compte est de nouveau actif.`,
   },
   {
     q: 'Le stock baisse-t-il tout seul quand je fais une facture ?',

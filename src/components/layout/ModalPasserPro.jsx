@@ -1,6 +1,7 @@
 // Fenêtre « Passer à la version Pro » : ouverte quand une action est réservée à la version
 // Pro (version gratuite limitée — code ACCES_LIMITE) ou quand la limite d'utilisation du
-// jour est atteinte (QUOTA_JOUR). Lien vers les tarifs + contact de l'administrateur.
+// jour est atteinte (QUOTA_JOUR), ou qu'une action est tentée en lecture seule (LECTURE_SEULE :
+// essai ou abonnement terminé). Lien vers les tarifs + contact de l'administrateur.
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
@@ -9,7 +10,8 @@ import { ROUTES, EMAIL_CONTACT, mailto } from '@/utils/url/frontend';
 
 const ModalPasserPro = ({ detail = {}, onFermer }) => {
   const quota = detail.code === 'QUOTA_JOUR';
-  const titre = quota ? 'Limite du jour atteinte' : detail.aboExpire ? 'Abonnement terminé'
+  const titre = quota ? 'Limite du jour atteinte' : detail.code === 'LECTURE_SEULE' ? 'Choisissez un plan pour continuer'
+    : detail.aboExpire ? 'Abonnement terminé'
     : detail.code === 'MODULE_PLAN' ? `Non inclus dans votre plan ${detail.plan || ''}` : 'Fonction réservée à la version Pro';
   return (
     <div className="modal d-block" style={{ background: 'rgba(0,0,0,0.55)', zIndex: 1070 }}

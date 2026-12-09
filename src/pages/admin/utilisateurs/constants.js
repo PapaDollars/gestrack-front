@@ -5,7 +5,8 @@ import { faBan, faHourglassHalf, faCrown, faLock } from '@fortawesome/free-solid
 export const STATUTS_ACCES = {
   en_attente: { label: 'En attente',  bg: '#fef3c7', color: '#b45309', icon: faHourglassHalf },
   essai:      { label: 'Essai',       bg: '#e0f2fe', color: '#0369a1', icon: faHourglassHalf },
-  limite:     { label: 'Gratuit limité', bg: '#fef3c7', color: '#d97706', icon: faLock },
+  // Ancienne version gratuite (supprimée) : le compte est bloqué jusqu'au choix d'un plan
+  limite:     { label: 'Ancien gratuit', bg: '#fee2e2', color: '#dc2626', icon: faLock },
   actif:      { label: 'Pro',         bg: '#dcfce7', color: '#16a34a', icon: faCrown },
   bloque:     { label: 'Bloqué',      bg: '#fee2e2', color: '#dc2626', icon: faBan },
   admin:      { label: 'Admin',       bg: '#dcfce7', color: '#16a34a', icon: faCrown },
@@ -16,7 +17,7 @@ export const FILTRES_ACCES = [
   { val: '',           label: 'Tous' },
   { val: 'en_attente', label: 'En attente' },
   { val: 'essai',      label: 'Essai' },
-  { val: 'limite',     label: 'Gratuit limité' },
+  { val: 'limite',     label: 'Ancien gratuit' },
   { val: 'actif',      label: 'Pro' },
   { val: 'bloque',     label: 'Bloqués' },
 ];

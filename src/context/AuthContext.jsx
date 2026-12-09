@@ -2,7 +2,7 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import { signInWithEmailAndPassword, signOut, onAuthStateChanged, signInWithCustomToken } from 'firebase/auth';
 import { auth } from '@/services/firebase';
-import api, { invalidateAll } from '@/services/api';
+import api, { invalidateAll, authAPI } from '@/services/api';
 import { cacheManager } from '@/services/cacheManager';
 import { desactiverSurCetAppareil } from '@/services/notificationsPush';
 
@@ -89,7 +89,9 @@ export const AuthProvider = ({ children }) => {
       await signInWithEmailAndPassword(auth, email, motDePasse);
       return true;
     } catch {
-      setErreur('Email ou mot de passe incorrect.');
+      // Compte créé avec Google (sans mot de passe) : on guide l'utilisateur
+      const methode = await authAPI.methodeConnexion(email).then(r => r.data).catch(() => null);
+      setErreur(methode?.code === 'GOOGLE_ACCOUNT' ? methode.message : 'Email ou mot de passe incorrect.');
       return false;
     }
   };

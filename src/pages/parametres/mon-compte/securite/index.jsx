@@ -2,18 +2,19 @@
 //  • mot de passe de connexion : uniquement pour entrer dans l'application (changé avec un
 //    code envoyé par email) ;
 //  • code de l'application : prix d'achat des fiches produits et bénéfices de Mes finances —
-// puis la déconnexion.
+// puis la déconnexion et la suppression du compte.
 import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import {
-  faKey, faSignOutAlt, faEnvelope, faShieldAlt, faInfoCircle, faCheck,
+  faKey, faSignOutAlt, faEnvelope, faShieldAlt, faInfoCircle, faCheck, faTrashAlt,
 } from '@fortawesome/free-solid-svg-icons';
 import { useAuth } from '@/context/AuthContext';
 import { profilAPI } from '@/services/api';
 import ModalConfirmation from '@/components/common/ModalConfirmation';
 import ModalMotDePasse from '@/pages/parametres/mon-compte/modals/ModalMotDePasse';
 import ModalCodePrix from '@/pages/parametres/mon-compte/modals/ModalCodePrix';
+import ModalSuppressionCompte from '@/pages/parametres/mon-compte/modals/ModalSuppressionCompte';
 import { ROUTES } from '@/utils/url/frontend';
 
 const VERT = '#00d4aa';
@@ -39,6 +40,7 @@ const Securite = () => {
   const [modalCode, setModalCode] = useState(false);
   const [codePrix, setCodePrix] = useState(null);
   const [confirmDeco, setConfirmDeco] = useState(false);
+  const [modalSuppression, setModalSuppression] = useState(false);
 
   const chargerCodePrix = () => profilAPI.etatCodePrix().then(({ data }) => setCodePrix(data)).catch(() => {});
   useEffect(() => { chargerCodePrix(); }, []);
@@ -150,6 +152,28 @@ const Securite = () => {
         </div>
       </div>
 
+      {/* Zone de danger : suppression du compte (après 30 jours, annulée par une reconnexion) */}
+      <div className="col-12">
+        <div className="card shadow-sm" style={{ borderRadius: 16, border: '1px solid rgba(239,68,68,0.35)' }}>
+          <div className="card-body p-4 d-flex flex-column flex-sm-row align-items-sm-center gap-3">
+            <div className="flex-grow-1">
+              <h6 className="fw-bold mb-1 d-flex align-items-center gap-2" style={{ color: '#ef4444' }}>
+                <FontAwesomeIcon icon={faTrashAlt} /> Supprimer mon compte
+              </h6>
+              <p className="text-muted small mb-0">
+                Toutes vos données seront supprimées définitivement 30 jours après votre demande.
+                Une simple reconnexion pendant ce délai annule la suppression.
+              </p>
+            </div>
+            <button className="btn btn-outline-danger d-flex align-items-center justify-content-center gap-2 flex-shrink-0"
+              style={{ borderRadius: 10 }} onClick={() => setModalSuppression(true)}>
+              <FontAwesomeIcon icon={faTrashAlt} /> Supprimer le compte
+            </button>
+          </div>
+        </div>
+      </div>
+
+      {modalSuppression && <ModalSuppressionCompte email={utilisateur?.email} onFermer={() => setModalSuppression(false)} />}
       {modalMdp && <ModalMotDePasse email={utilisateur?.email} onFermer={() => setModalMdp(false)} />}
       {modalCode && (
         <ModalCodePrix

@@ -3,6 +3,7 @@
 // même compte est connecté (sinon, sur un appareil partagé, les actions d'un compte seraient
 // enregistrées dans celui qui se connecte ensuite).
 import { auth } from '@/services/firebase';
+import { estLectureSeule } from '@/services/lectureSeule';
 
 const CLE = 'gestrack_sync_queue';
 const EXPIRATION_MS = 7 * 24 * 60 * 60 * 1000; // 7 jours
@@ -47,6 +48,9 @@ const estDuCompte = (op) => op.uid === (auth.currentUser?.uid || null);
 const REESSAYABLES = [401, 403, 408, 429];
 
 export const processerQueue = async (axiosInstance) => {
+  // Lecture seule (essai ou abonnement terminé) : les actions en attente restent en file et
+  // partiront après l'activation d'un plan
+  if (estLectureSeule()) return { synced: 0, failed: nbEnAttente(), abandons: [] };
   const q = getQueue();
   const aRejouer = q.filter(estDuCompte);
   if (aRejouer.length === 0) return { synced: 0, failed: 0, abandons: [] };

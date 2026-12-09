@@ -1,5 +1,5 @@
 // Page publique des tarifs : plans GesTrack Pro (A.1 / A.2 / A.3) pour 1 mois, 3 mois ou
-// 1 an, version gratuite et essai. Choisir un plan affiche son récapitulatif et un e-mail
+// 1 an, et essai gratuit (pas de version gratuite). Choisir un plan affiche son récapitulatif et un e-mail
 // prérempli à envoyer à l'administrateur pour l'activation.
 // Plans, limites et prix viennent du serveur (backend services/plans.js — source unique).
 import React, { useEffect, useMemo, useState } from 'react';
@@ -303,7 +303,7 @@ const Tarifs = () => {
               </div>
             )}
 
-            {/* Essai et version gratuite */}
+            {/* Essai gratuit, puis plan payant (pas de version gratuite) */}
             <div className="row g-3 mb-4">
               <div className="col-12 col-md-6">
                 <div className="h-100 p-4 rounded-4" style={{ background: '#e0f2fe', color: '#075985' }}>
@@ -316,11 +316,11 @@ const Tarifs = () => {
               </div>
               <div className="col-12 col-md-6">
                 <div className="h-100 p-4 rounded-4" style={{ background: '#fef3c7', color: '#92400e' }}>
-                  <h6 className="fw-bold d-flex align-items-center gap-2"><FontAwesomeIcon icon={faLock} /> Version gratuite</h6>
+                  <h6 className="fw-bold d-flex align-items-center gap-2"><FontAwesomeIcon icon={faLock} /> Après l'essai</h6>
                   <p className="small mb-0">
-                    {donnees.gratuit.modules.join(', ')} uniquement, jusqu'à {nombre(donnees.gratuit.lectures)} lectures
-                    et {nombre(donnees.gratuit.ecritures)} écritures par jour. Vos données sont conservées : passez à la
-                    version Pro à tout moment pour tout débloquer.
+                    Il n'y a pas de version gratuite : à la fin des {donnees.essai.jours} jours, choisissez un plan pour
+                    continuer. En attendant, l'application est mise en pause, mais toutes vos données sont conservées et
+                    réapparaissent dès l'activation.
                   </p>
                 </div>
               </div>

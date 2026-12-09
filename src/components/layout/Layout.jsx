@@ -7,11 +7,13 @@ import Footer from './Footer';
 import BarreMobile, { HAUTEUR_BARRE_MOBILE } from './BarreMobile';
 import BandeauInstallerApp from './BandeauInstallerApp';
 import BandeauNotifications from './BandeauNotifications';
+import { toast } from 'react-toastify';
 import { useAuth } from '@/context/AuthContext';
 import { chargerPreferences, resynchroniserEnSilence } from '@/services/notificationsPush';
 import { jouerSon } from '@/utils/sons';
 import { notificationsAPI, messagesAPI, profilAPI, dettesAPI, fournisseursAPI } from '@/services/api';
-import { EcranAccesBloque, BandeauEssai, BandeauLimite, BandeauQuota } from './AccesPayant';
+import { EcranAccesBloque, BandeauEssai, BandeauQuota, BandeauLectureSeule } from './AccesPayant';
+import { definirLectureSeule, estLectureSeule, aDesDonneesEnregistrees, lectureSeuleMemorisee } from '@/services/lectureSeule';
 import ModalPasserPro from './ModalPasserPro';
 import { estModeLimite, pageAutoriseeGratuit, pageExcluePlan, EVT_PASSER_PRO, estForfaitPayant } from '@/utils/acces';
 import { useParametres } from '@/context/ParametresContext';
@@ -157,6 +159,8 @@ const Layout = () => {
     profilAPI.get().then(({ data }) => {
       const a = data?.acces || null;
       setAcces(a);
+      // Reconnexion pendant le délai de 30 jours : la demande de suppression vient d'être annulée
+      if (data?.suppressionAnnulee) toast.success('Bon retour ! Votre demande de suppression du compte a été annulée, toutes vos données sont conservées.', { autoClose: 8000 });
       if (a?.limites && a?.usage && (a.usage.lectures >= a.limites.lectures || a.usage.ecritures >= a.limites.ecritures)) setQuotaAtteint(true);
     }).catch(() => {});
     // Le serveur refuse une requête (compte en attente / expiré / bloqué) → écran de blocage
@@ -165,6 +169,16 @@ const Layout = () => {
     return () => window.removeEventListener('gestrack:acces-refuse', surRefus);
   }, []);
   const accesRefuse = acces && acces.autorise === false;
+  // Essai ou abonnement terminé, avec des données déjà enregistrées sur l'appareil : l'appli
+  // reste ouverte en lecture seule, sans aucun appel au serveur (services/lectureSeule.js).
+  // Sans données enregistrées (cache vidé, déconnexion) : écran « Choisissez votre plan ».
+  // Fixé pendant l'affichage, avant que les pages ne lancent leurs chargements. Tant que
+  // /auth/me n'a pas répondu, le mode retenu au dernier passage s'applique (aucune requête
+  // refusée au démarrage).
+  const lectureSeule = aDesDonneesEnregistrees() && (acces
+    ? !!accesRefuse && acces.code === 'ACCES_EXPIRE'
+    : lectureSeuleMemorisee());
+  if (lectureSeule !== estLectureSeule()) definirLectureSeule(lectureSeule);
   // Produits sans photo : image avec le logo et le nom de l'entreprise (forfait payant, nom
   // configuré), sinon GesTrack. Défini ici, avant l'affichage des pages (utils/imageParDefaut.js).
   const { parametres } = useParametres();
@@ -245,12 +259,12 @@ const Layout = () => {
         }}
       >
         <div style={{ flex: 1, minHeight: 0, overflow: 'hidden', padding: isMobile ? '1rem 2rem 1rem' : '2rem 2rem 0', display: 'flex', flexDirection: 'column' }}>
-          {accesRefuse ? (
+          {accesRefuse && !lectureSeule ? (
             <EcranAccesBloque acces={acces} />
           ) : (
             <>
+              {lectureSeule && acces && <BandeauLectureSeule acces={acces} />}
               <BandeauEssai acces={acces} />
-              <BandeauLimite acces={acces} />
               <BandeauNotifications />
               {/* Pas sur la page Abonnement, qui l'explique déjà */}
               <BandeauQuota visible={quotaAtteint && !(pathname === ROUTES.parametres && search.includes('onglet=abonnement'))} />

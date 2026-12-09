@@ -7,6 +7,7 @@ import { auth } from '@/services/firebase';
 
 import { API_URL, ENDPOINTS as EP, PREFIXES_SANS_FILE_ATTENTE } from '@/utils/url/backend';
 import { demanderPassagePro } from '@/utils/acces';
+import { estLectureSeule, requetePermiseEnLectureSeule, MESSAGE_LECTURE_SEULE } from '@/services/lectureSeule';
 
 const api = axios.create({ baseURL: API_URL, timeout: 20000 });
 
@@ -24,6 +25,17 @@ let jetonCodePrix = null;
 const memoriserJetonPrix = (r) => { if (r?.data?.jeton) jetonCodePrix = r.data.jeton; return r; };
 
 api.interceptors.request.use(async (config) => {
+  // Lecture seule (essai ou abonnement terminé) : la requête ne part pas — aucune lecture ni
+  // écriture facturée. Les listes sont servies depuis l'appareil (cGet / cRefresh ci-dessous).
+  if (estLectureSeule() && !requetePermiseEnLectureSeule(config.url)) {
+    const err = new Error(MESSAGE_LECTURE_SEULE);
+    err.config = config;
+    err.lectureSeule = true;
+    // Réponse 403 simulée : pas prise pour une coupure réseau (donc jamais mise en file
+    // d'attente), et les pages affichent ce message dans leur alerte d'erreur
+    err.response = { status: 403, data: { code: 'LECTURE_SEULE', message: MESSAGE_LECTURE_SEULE } };
+    throw err;
+  }
   if (jetonCodePrix) {
     config.headers = config.headers || {};
     config.headers['X-Code-Prix'] = jetonCodePrix;
@@ -53,6 +65,12 @@ api.interceptors.response.use(
   (response) => response,
   async (error) => {
     const cfg = error.config;
+    if (error.lectureSeule) {
+      // Action (ajout, modification…) : fenêtre « Choisir un plan » ; lecture : rejetée, la
+      // liste est reprise depuis l'appareil par cGet / cRefresh
+      if (cfg?.method?.toLowerCase() !== 'get') demanderPassagePro(error.response.data);
+      return Promise.reject(error);
+    }
     // Accès payant refusé (compte en attente d'approbation, essai expiré, bloqué) :
     // le Layout affiche l'écran de blocage à la place de l'application.
     const codeAcces = error.response?.status === 403 && error.response?.data?.code;
@@ -478,6 +496,8 @@ export const authAPI = {
   inscrire:         (data)        => api.post(EP.auth.inscription, data),
   envoyerCodeReset: (email)       => api.post(EP.auth.envoyerCodeReset, { email }),
   reinitialiserMdp: (data)        => api.post(EP.auth.reinitialiserMdp, data),
+  connexionGoogle:  (credential)  => api.post(EP.auth.google, { credential }),
+  methodeConnexion: (email)       => api.post(EP.auth.methodeConnexion, { email }),
 };
 
 // Santé du serveur (détection hors ligne)
@@ -494,6 +514,10 @@ export const profilAPI = {
   // Code d'accès aux prix d'achat (différent du mot de passe de connexion)
   etatCodePrix:    ()     => api.get(EP.auth.codePrix),
   changerCodePrix: (data) => api.put(EP.auth.codePrix, data),
+  // Suppression du compte : état, code par email, demande ({ code, confirmation: 'SUPPRIMER' })
+  etatSuppression:        ()     => api.get(EP.auth.suppression),
+  envoyerCodeSuppression: ()     => api.post(EP.auth.codeSuppression),
+  demanderSuppression:    (data) => api.post(EP.auth.suppression, data),
 };
 
 export const preferencesAPI = {

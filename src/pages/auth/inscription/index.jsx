@@ -10,6 +10,7 @@ import {
 import { authAPI } from '@/services/api';
 import logo from '@/assets/img/logo.png';
 import { ROUTES } from '@/utils/url/frontend';
+import BoutonGoogle from '@/components/auth/BoutonGoogle';
 
 const Register = () => {
   const { connexionAvecToken } = useAuth();
@@ -161,7 +162,8 @@ const Register = () => {
               </div>
             )}
 
-            {/* Étape 1 : Email */}
+            {/* Étape 1 : Google en premier, puis « ou » et l'inscription par email */}
+            {etape === 1 && <BoutonGoogle />}
             {etape === 1 && (
               <form onSubmit={envoyerCode}>
                 <div className="mb-4">

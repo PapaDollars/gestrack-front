@@ -6,7 +6,7 @@ import {
   faBars, faTimes,
   faWarehouse, faChartLine,
   faWallet, faChevronDown, faChevronUp, faBookOpen, faReceipt, faTruck, faCog,
-  faCommentDots, faLock, faShieldAlt, faFileContract, faEnvelope, faClipboardList,
+  faCommentDots, faLock, faShieldAlt, faFileContract, faEnvelope, faUserShield, faScaleBalanced, faClipboardList,
 } from '@fortawesome/free-solid-svg-icons';
 import logo from '@/assets/img/logo-gt.png';
 import { ROUTES, EMAIL_CONTACT, mailto } from '@/utils/url/frontend';
@@ -221,6 +221,21 @@ const Sidebar = ({ nbMessages = 0, nbDettes = 0, nbCommandes = 0, pageVerrouille
                   onClick={() => setOuvert(false)}>
                   <FontAwesomeIcon icon={faFileContract} style={{ fontSize: 10 }} />
                   Conditions
+                </NavLink>
+                <NavLink to={ROUTES.confidentialite} className="text-decoration-none d-flex align-items-center gap-1" style={{ color: 'rgba(255,255,255,0.6)' }}
+                  onClick={() => setOuvert(false)}>
+                  <FontAwesomeIcon icon={faUserShield} style={{ fontSize: 10 }} />
+                  Confidentialité
+                </NavLink>
+                <NavLink to={ROUTES.mentionsLegales} className="text-decoration-none d-flex align-items-center gap-1" style={{ color: 'rgba(255,255,255,0.6)' }}
+                  onClick={() => setOuvert(false)}>
+                  <FontAwesomeIcon icon={faScaleBalanced} style={{ fontSize: 10 }} />
+                  Mentions légales
+                </NavLink>
+                <NavLink to={ROUTES.tarifs} className="text-decoration-none d-flex align-items-center gap-1" style={{ color: 'rgba(255,255,255,0.6)' }}
+                  onClick={() => setOuvert(false)}>
+                  <FontAwesomeIcon icon={faTags} style={{ fontSize: 10 }} />
+                  Tarifs
                 </NavLink>
                 {/* Écrire à l'administrateur de GesTrack (par e-mail) */}
                 <a href={mailto(EMAIL_CONTACT)} className="text-decoration-none d-flex align-items-center gap-1" style={{ color: 'rgba(255,255,255,0.6)' }}
