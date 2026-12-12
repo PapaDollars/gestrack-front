@@ -68,7 +68,7 @@ const ModalDetailProduit = ({ produit, api = produitsAPI, onFermer, onActualiser
     try {
       const reponse = await api.annulerMouvement(produit.id, confirmAnnul.id);
       if (estMisEnAttente(reponse)) return; // pas encore enregistré côté serveur
-      toast.success('Mouvement annulé');
+      toast.success(reponse?.data?.message || 'Mouvement annulé');
       setConfirmAnnul(null);
       await chargerHistorique();
       onActualiser?.();
@@ -357,7 +357,9 @@ const ModalDetailProduit = ({ produit, api = produitsAPI, onFermer, onActualiser
 
       {confirmAnnul && (
         <ModalConfirmation
-          message={`Annuler cette ${confirmAnnul.action === 'AJOUT' ? 'entrée' : 'sortie'} de stock ? Le stock sera recalculé en conséquence.`}
+          message={/^Transf(éré à la boutique|ert depuis magasin)/.test(confirmAnnul.details || '')
+            ? `Annuler ce transfert ? Il sera annulé des deux côtés : le stock ${confirmAnnul.action === 'AJOUT' ? 'retourne au magasin' : 'revient au magasin et quitte la boutique'}.`
+            : `Annuler cette ${confirmAnnul.action === 'AJOUT' ? 'entrée' : 'sortie'} de stock ? Le stock sera recalculé en conséquence.`}
           onConfirmer={annuler}
           chargement={annulCharg}
           onAnnuler={() => setConfirmAnnul(null)}
