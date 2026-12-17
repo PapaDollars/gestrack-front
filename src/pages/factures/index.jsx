@@ -44,6 +44,8 @@ const Factures = () => {
   const [recherche, setRecherche] = useState('');
   const [montantMin, setMontantMin] = useState(0);
   const [montantMax, setMontantMax] = useState(null); // null = pas de plafond (suit le max des factures)
+  // Jour choisi dans le calendrier (AAAA-MM-JJ, heure locale) — vide = toutes les dates
+  const [dateJour, setDateJour] = useState('');
 
   const [modalForm, setModalForm]         = useState(null);
   const [factureDetail, setFactureDetail] = useState(null);
@@ -137,13 +139,19 @@ const Factures = () => {
         `${f.clientPrenom} ${f.clientNom}`.toLowerCase().includes(t) ||
         f.clientTelephone?.includes(t)
       )) return false;
+      if (dateJour) {
+        const d = new Date(f.createdAt);
+        if (isNaN(d)) return false;
+        const jour = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+        if (jour !== dateJour) return false;
+      }
       const m = f.montantTotal || 0;
       return m >= montantMin && m <= montantMaxEffectif;
     });
-  }, [factures, recherche, montantMin, montantMaxEffectif]);
+  }, [factures, recherche, montantMin, montantMaxEffectif, dateJour]);
 
-  const filtresActifs = recherche || montantMin > 0 || (montantMax !== null && montantMax < montantMaxPossible);
-  const reinitialiserFiltres = () => { setRecherche(''); setMontantMin(0); setMontantMax(null); setPage(1); };
+  const filtresActifs = recherche || dateJour || montantMin > 0 || (montantMax !== null && montantMax < montantMaxPossible);
+  const reinitialiserFiltres = () => { setRecherche(''); setDateJour(''); setMontantMin(0); setMontantMax(null); setPage(1); };
 
   const totalPages   = Math.max(1, Math.ceil(facturesFiltrees.length / PAR_PAGE));
   const pageCourante = Math.min(page, totalPages);
@@ -181,10 +189,10 @@ const Factures = () => {
           </button>
         </div>
 
-        {/* Barre de recherche + filtre montant */}
+        {/* Barre de recherche + filtres date et montant */}
         {factures.length > 0 && (
           <div className="row g-2 align-items-end mb-2">
-            <div className="col-12 col-md-6">
+            <div className="col-12 col-lg-4">
               <div className="input-group">
                 <span className="input-group-text bg-body-secondary border-end-0">
                   <FontAwesomeIcon icon={faSearch} className="text-muted" style={{ fontSize: 'var(--txt-md)' }} />
@@ -194,6 +202,19 @@ const Factures = () => {
                   value={recherche} onChange={e => { setRecherche(e.target.value); setPage(1); }} />
                 {recherche && (
                   <button className="btn btn-light border" onClick={() => setRecherche('')}>
+                    <FontAwesomeIcon icon={faTimes} style={{ fontSize: 'var(--txt-base)' }} />
+                  </button>
+                )}
+              </div>
+            </div>
+            <div className="col-12 col-md-4 col-lg-3">
+              <label className="form-label small text-muted mb-0">Date</label>
+              <div className="input-group">
+                <input type="date" className="form-control" value={dateJour}
+                  onChange={e => { setDateJour(e.target.value); setPage(1); }} />
+                {dateJour && (
+                  <button className="btn btn-light border" title="Toutes les dates"
+                    onClick={() => { setDateJour(''); setPage(1); }}>
                     <FontAwesomeIcon icon={faTimes} style={{ fontSize: 'var(--txt-base)' }} />
                   </button>
                 )}

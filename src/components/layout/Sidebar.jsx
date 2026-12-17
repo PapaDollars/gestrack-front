@@ -96,6 +96,16 @@ const Sidebar = ({ nbMessages = 0, nbDettes = 0, nbCommandes = 0, pageVerrouille
     </NavLink>
   );
 
+  const lienGuide = (
+    <NavLink to={ROUTES.guide}
+      className={({ isActive }) => lienClass(isActive)}
+      style={({ isActive }) => lienStyle(isActive)}
+      onClick={() => setOuvert(false)}>
+      <FontAwesomeIcon icon={faBookOpen} style={{ width: 18 }} />
+      <span style={{ fontSize: 14 }}>Guide</span>
+    </NavLink>
+  );
+
   return (
     <>
       {/* Bouton mobile */}
@@ -195,60 +205,47 @@ const Sidebar = ({ nbMessages = 0, nbDettes = 0, nbCommandes = 0, pageVerrouille
           {isMobile && lienParametres}
         </div>
 
+        {/* Mobile : Guide en bas du menu, juste au-dessus de la ligne */}
+        {isMobile && <div className="flex-shrink-0">{lienGuide}</div>}
+
         {/* Bas de sidebar */}
         <div className="border-top border-secondary">
           {!isMobile && lienParametres}
 
-          <NavLink to={ROUTES.guide}
-            className={({ isActive }) => lienClass(isActive)}
-            style={({ isActive }) => lienStyle(isActive)}
-            onClick={() => setOuvert(false)}>
-            <FontAwesomeIcon icon={faBookOpen} style={{ width: 18 }} />
-            <span style={{ fontSize: 14 }}>Guide</span>
-          </NavLink>
+          {!isMobile && lienGuide}
 
           {/* Mobile : contenu du pied de page (retiré des pages pour laisser la place au contenu) */}
           {isMobile && (
-            <div className="px-4 pt-2 pb-4" style={{ fontSize: 11, color: 'rgba(255,255,255,0.5)' }}>
-              <div className="d-flex flex-wrap align-items-center gap-3 mb-2">
-                <span className="d-flex align-items-center gap-1">
-                  <FontAwesomeIcon icon={faShieldAlt} style={{ color: '#00d4aa', fontSize: 10 }} />
-                  Données sécurisées
-                </span>
-              </div>
-              <div className="d-flex flex-wrap align-items-center gap-3 mb-2">
-                <NavLink to={ROUTES.conditions} className="text-decoration-none d-flex align-items-center gap-1" style={{ color: 'rgba(255,255,255,0.6)' }}
-                  onClick={() => setOuvert(false)}>
-                  <FontAwesomeIcon icon={faFileContract} style={{ fontSize: 10 }} />
-                  Conditions
-                </NavLink>
-                <NavLink to={ROUTES.confidentialite} className="text-decoration-none d-flex align-items-center gap-1" style={{ color: 'rgba(255,255,255,0.6)' }}
-                  onClick={() => setOuvert(false)}>
-                  <FontAwesomeIcon icon={faUserShield} style={{ fontSize: 10 }} />
-                  Confidentialité
-                </NavLink>
-                <NavLink to={ROUTES.mentionsLegales} className="text-decoration-none d-flex align-items-center gap-1" style={{ color: 'rgba(255,255,255,0.6)' }}
-                  onClick={() => setOuvert(false)}>
-                  <FontAwesomeIcon icon={faScaleBalanced} style={{ fontSize: 10 }} />
-                  Mentions légales
-                </NavLink>
-                <NavLink to={ROUTES.tarifs} className="text-decoration-none d-flex align-items-center gap-1" style={{ color: 'rgba(255,255,255,0.6)' }}
-                  onClick={() => setOuvert(false)}>
-                  <FontAwesomeIcon icon={faTags} style={{ fontSize: 10 }} />
-                  Tarifs
-                </NavLink>
-                {/* Écrire à l'administrateur de GesTrack (par e-mail) */}
-                <a href={mailto(EMAIL_CONTACT)} className="text-decoration-none d-flex align-items-center gap-1" style={{ color: 'rgba(255,255,255,0.6)' }}
-                  title="Écrire à l'équipe GesTrack par e-mail">
-                  <FontAwesomeIcon icon={faEnvelope} style={{ fontSize: 10 }} />
+            <div className="px-3 pt-2 pb-3" style={{ fontSize: 11, color: 'rgba(255,255,255,0.5)' }}>
+              {/* Liens rangés sur 2 colonnes alignées : compact, sans lignes à moitié remplies */}
+              <div className="mb-2" style={{ display: 'grid', gridTemplateColumns: 'auto auto', justifyContent: 'space-between', gap: '6px 10px' }}>
+                {[
+                  { to: ROUTES.conditions,      icone: faFileContract,  texte: 'Conditions' },
+                  { to: ROUTES.confidentialite, icone: faUserShield,    texte: 'Confidentialité' },
+                  { to: ROUTES.mentionsLegales, icone: faScaleBalanced, texte: 'Mentions légales' },
+                  { to: ROUTES.tarifs,          icone: faTags,          texte: 'Tarifs' },
+                ].map(l => (
+                  <NavLink key={l.to} to={l.to} className="text-decoration-none d-flex align-items-center gap-1 text-nowrap"
+                    style={{ color: 'rgba(255,255,255,0.6)' }} onClick={() => setOuvert(false)}>
+                    <FontAwesomeIcon icon={l.icone} style={{ fontSize: 10, width: 12 }} />
+                    {l.texte}
+                  </NavLink>
+                ))}
+                {/* Écrire à l'équipe GesTrack (par e-mail) */}
+                <a href={mailto(EMAIL_CONTACT)} className="text-decoration-none d-flex align-items-center gap-1 text-nowrap"
+                  style={{ color: 'rgba(255,255,255,0.6)' }} title="Écrire à l'équipe GesTrack par e-mail">
+                  <FontAwesomeIcon icon={faEnvelope} style={{ fontSize: 10, width: 12 }} />
                   Contact
                 </a>
               </div>
-              <div>
-                <span className="fw-semibold text-white">GesTrack</span>{' '}
-                <span style={{ color: '#00d4aa' }}>suivi et controle</span>
+              <div className="d-flex align-items-center gap-1 text-nowrap mb-1" style={{ fontSize: 10 }}>
+                <FontAwesomeIcon icon={faShieldAlt} style={{ color: '#00d4aa', fontSize: 10, width: 12 }} />
+                Données sécurisées · © 2026
               </div>
-              <div>© 2026 Tous droits réservés</div>
+              <div className="text-nowrap" style={{ fontSize: 10 }}>
+                <span className="fw-semibold text-white">GesTrack</span>{' '}
+                <span style={{ color: '#00d4aa' }}>suivi et contrôle</span>
+              </div>
             </div>
           )}
 

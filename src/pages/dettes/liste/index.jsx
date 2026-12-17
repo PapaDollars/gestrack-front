@@ -22,7 +22,14 @@ const PAR_PAGE = 50;
 const montantDette = (d) =>
   d.statut === 'ABANDONNEE' ? (d.montantAbandonne || d.montantInitial) : d.montantActuel;
 
-const passeFiltrePeriode = (dette, periode, dateDebut, dateFin) => {
+// Jour (AAAA-MM-JJ, heure locale) d'une date ISO — comparé au jour choisi dans le calendrier
+const jourLocal = (iso) => {
+  const d = new Date(iso);
+  if (isNaN(d)) return '';
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+};
+
+const passeFiltrePeriode = (dette, periode, dateJour) => {
   if (!periode) return true;
   const date = new Date(dette.createdAt);
   const now  = new Date();
@@ -38,11 +45,8 @@ const passeFiltrePeriode = (dette, periode, dateDebut, dateFin) => {
   if (periode === 'mois') return date.getMonth() === now.getMonth() && date.getFullYear() === now.getFullYear();
   if (periode === 'trimestre') return Math.floor(date.getMonth() / 3) === Math.floor(now.getMonth() / 3) && date.getFullYear() === now.getFullYear();
   if (periode === 'semestre') return (date.getMonth() < 6 ? 0 : 1) === (now.getMonth() < 6 ? 0 : 1) && date.getFullYear() === now.getFullYear();
-  if (periode === 'personnalise') {
-    if (dateDebut && date < new Date(dateDebut)) return false;
-    if (dateFin  && date > new Date(dateFin + 'T23:59:59')) return false;
-    return true;
-  }
+  // Un jour précis choisi dans le calendrier (aucun jour choisi : toutes les dettes)
+  if (periode === 'personnalise') return !dateJour || jourLocal(dette.createdAt) === dateJour;
   return true;
 };
 
@@ -56,8 +60,7 @@ const Dettes = () => {
   const [recherche, setRecherche]   = useState(r?.recherche ?? '');
   const [filtreStatut, setFiltreStatut] = useState(r?.filtreStatut ?? '');
   const [filtrePeriode, setFiltrePeriode] = useState(r?.filtrePeriode ?? '');
-  const [dateDebut, setDateDebut]   = useState(r?.dateDebut ?? '');
-  const [dateFin, setDateFin]       = useState(r?.dateFin ?? '');
+  const [dateJour, setDateJour]     = useState(r?.dateJour ?? ''); // jour choisi (période « Choisir une date »)
   const [montantMin, setMontantMin] = useState(r?.montantMin ?? 0);
   const [montantMax, setMontantMax] = useState(r?.montantMax ?? 0);
   const [chargement, setChargement] = useState(true);
@@ -87,7 +90,7 @@ const Dettes = () => {
 
   // Retour en page 1 quand un filtre change (et non quand les dettes se chargent : sinon la
   // page retrouvée au retour en arrière serait perdue)
-  const cleFiltres = JSON.stringify([recherche, filtreStatut, filtrePeriode, dateDebut, dateFin, montantMin, montantMax]);
+  const cleFiltres = JSON.stringify([recherche, filtreStatut, filtrePeriode, dateJour, montantMin, montantMax]);
   const cleFiltresPrec = useRef(null);
   useEffect(() => {
     if (chargement) return;
@@ -102,12 +105,12 @@ const Dettes = () => {
         if (!d.clientNom?.toLowerCase().includes(t) && !d.description?.toLowerCase().includes(t)) return false;
       }
       if (filtreStatut && d.statut !== filtreStatut) return false;
-      if (!passeFiltrePeriode(d, filtrePeriode, dateDebut, dateFin)) return false;
+      if (!passeFiltrePeriode(d, filtrePeriode, dateJour)) return false;
       const m = montantDette(d);
       if (m < montantMin || m > montantMax) return false;
       return true;
     });
-  }, [dettes, recherche, filtreStatut, filtrePeriode, dateDebut, dateFin, montantMin, montantMax]);
+  }, [dettes, recherche, filtreStatut, filtrePeriode, dateJour, montantMin, montantMax]);
 
   const totalPages   = Math.max(1, Math.ceil(filtres.length / PAR_PAGE));
   const pageCourante = Math.min(page, totalPages);
@@ -123,8 +126,8 @@ const Dettes = () => {
   // État et position gardés pour le retour en arrière
   useEffect(() => {
     if (chargement) return;
-    memoriser({ recherche, filtreStatut, filtrePeriode, dateDebut, dateFin, montantMin, montantMax, montantMaxPossible, page: pageCourante });
-  }, [chargement, recherche, filtreStatut, filtrePeriode, dateDebut, dateFin, montantMin, montantMax, montantMaxPossible, pageCourante]); // eslint-disable-line
+    memoriser({ recherche, filtreStatut, filtrePeriode, dateJour, montantMin, montantMax, montantMaxPossible, page: pageCourante });
+  }, [chargement, recherche, filtreStatut, filtrePeriode, dateJour, montantMin, montantMax, montantMaxPossible, pageCourante]); // eslint-disable-line
   useDefilementRetour('dettes_liste', scrollRef, !chargement);
 
   const totalEnCours  = dettes.filter(d => d.statut === 'EN_COURS' || d.statut === 'EN_RETARD').reduce((a, d) => a + d.montantActuel, 0);
@@ -135,8 +138,7 @@ const Dettes = () => {
   const totalMTN      = dettes.reduce((a, d) => a + (d.regleMTN || 0), 0);
 
   const reinitialiserFiltres = () => {
-    setRecherche(''); setFiltreStatut(''); setFiltrePeriode('');
-    setDateDebut(''); setDateFin('');
+    setRecherche(''); setFiltreStatut(''); setFiltrePeriode(''); setDateJour('');
     setMontantMin(0); setMontantMax(montantMaxPossible);
   };
   const filtresActifs = recherche || filtreStatut || filtrePeriode || montantMin > 0 || montantMax < montantMaxPossible;
@@ -221,17 +223,17 @@ const Dettes = () => {
             </div>
             <div className="col-6 col-md-2">
               <div className="input-group">
-                <select className="form-select" value={filtrePeriode} onChange={(e) => { setFiltrePeriode(e.target.value); setDateDebut(''); setDateFin(''); }}>
+                <select className="form-select" value={filtrePeriode} onChange={(e) => { setFiltrePeriode(e.target.value); setDateJour(''); }}>
                   <option value="">Toutes dates</option>
                   <option value="jour">Aujourd'hui</option>
                   <option value="semaine">Cette semaine</option>
                   <option value="mois">Ce mois</option>
                   <option value="trimestre">Ce trimestre</option>
                   <option value="semestre">Ce semestre</option>
-                  <option value="personnalise">Personnalisé…</option>
+                  <option value="personnalise">Choisir une date…</option>
                 </select>
                 {filtrePeriode && (
-                  <button type="button" className="btn btn-light border" onClick={() => { setFiltrePeriode(''); setDateDebut(''); setDateFin(''); }}>
+                  <button type="button" className="btn btn-light border" title="Toutes les dates" onClick={() => { setFiltrePeriode(''); setDateJour(''); }}>
                     <FontAwesomeIcon icon={faTimes} style={{ fontSize: 'var(--txt-sm)' }} />
                   </button>
                 )}
@@ -269,13 +271,9 @@ const Dettes = () => {
           </div>
           {filtrePeriode === 'personnalise' && (
             <div className="row g-2 mt-1">
-              <div className="col-6 col-md-3">
-                <label className="form-label small text-muted mb-1">Du</label>
-                <input type="date" className="form-control form-control-sm" value={dateDebut} onChange={(e) => setDateDebut(e.target.value)} />
-              </div>
-              <div className="col-6 col-md-3">
-                <label className="form-label small text-muted mb-1">Au</label>
-                <input type="date" className="form-control form-control-sm" value={dateFin} onChange={(e) => setDateFin(e.target.value)} />
+              <div className="col-12 col-md-3">
+                <label className="form-label small text-muted mb-1">Date</label>
+                <input type="date" className="form-control form-control-sm" value={dateJour} onChange={(e) => setDateJour(e.target.value)} />
               </div>
             </div>
           )}

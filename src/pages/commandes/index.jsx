@@ -34,6 +34,22 @@ const FILTRES_STATUT = [
   { val: 'toutes',     label: 'Toutes',              test: () => true },
 ];
 
+// Ordre d'affichage des unités dans le total (les autres suivent, par ordre alphabétique)
+const ORDRE_UNITES = ['ballo', 'crt', 'sac', 'dz', 'ps'];
+// Additionne une quantité par unité : { ballo: 12, ps: 1000 } → « 12 ballo · 1 000 ps »
+const totalParUnite = (liste, quantite) => {
+  const totaux = {};
+  for (const c of liste) {
+    const q = quantite(c);
+    if (q > 0) totaux[c.unite || 'ps'] = (totaux[c.unite || 'ps'] || 0) + q;
+  }
+  const rang = (u) => { const i = ORDRE_UNITES.indexOf(u); return i === -1 ? ORDRE_UNITES.length : i; };
+  return Object.entries(totaux)
+    .sort(([a], [b]) => rang(a) - rang(b) || a.localeCompare(b, 'fr'))
+    .map(([u, q]) => `${q.toLocaleString('fr-FR')} ${u}`)
+    .join(' · ');
+};
+
 const Commandes = () => {
   const isMobile = useIsMobile();
   const navigate = useNavigate();
@@ -111,15 +127,20 @@ const Commandes = () => {
       .filter(c => !filtreLieu || (filtreLieu === 'magasin' ? c.produitSource === 'magasin' : c.produitSource !== 'magasin'))
       .filter(c => !t || c.produitNom?.toLowerCase().includes(t) || nomFournisseur(c).toLowerCase().includes(t)
         || c.categorie?.toLowerCase().includes(t))
-      // En cours d'abord (les plus anciennes en tête : elles attendent depuis le plus longtemps),
-      // puis les livrées (les plus récentes en tête)
+      // En cours d'abord, puis les livrées — dans chaque groupe, les plus récentes en tête
+      // (une nouvelle commande apparaît tout en haut de la liste)
       .sort((a, b) => {
         if (enCours(a) !== enCours(b)) return enCours(a) ? -1 : 1;
         return enCours(a)
-          ? (a.createdAt || '').localeCompare(b.createdAt || '')
+          ? (b.createdAt || '').localeCompare(a.createdAt || '')
           : (b.updatedAt || b.createdAt || '').localeCompare(a.updatedAt || a.createdAt || '');
       });
   }, [commandes, fournisseurs, statut, recherche, filtreFournisseur, filtreLieu]); // eslint-disable-line
+
+  // Quantités des commandes affichées (filtres compris), additionnées par unité
+  const totalCommande = useMemo(() => totalParUnite(filtrees, c => c.quantiteCommandee || 0), [filtrees]);
+  const totalRestant  = useMemo(() => totalParUnite(filtrees,
+    c => c.statut === 'LIVREE' ? 0 : Math.max(0, (c.quantiteCommandee || 0) - (c.quantiteLivree || 0))), [filtrees]);
 
   const nomsFournisseurs = useMemo(() => [...new Set(commandes.map(nomFournisseur))].sort((a, b) => a.localeCompare(b, 'fr')),
     [commandes, fournisseurs]); // eslint-disable-line
@@ -183,6 +204,13 @@ const Commandes = () => {
     </button>
   );
 
+  const resumeJSX = totalCommande && (
+    <div className={`small text-muted d-flex flex-wrap ${isMobile ? 'pb-2 px-1' : 'mb-3'}`} style={{ columnGap: '1rem', rowGap: 2 }}>
+      <span>Commandé : <strong style={{ color: 'var(--bs-body-color)' }}>{totalCommande}</strong></span>
+      {totalRestant && <span>Restant : <strong style={{ color: '#dc2626' }}>{totalRestant}</strong></span>}
+    </div>
+  );
+
   const pastillesJSX = (
     <div className={`d-flex gap-2 ${isMobile ? 'flex-nowrap pb-2' : 'flex-wrap mb-3'}`} role="tablist" aria-label="Statut des commandes" ref={pastillesRef}
       style={isMobile ? ligneDefilante : undefined}>
@@ -224,6 +252,7 @@ const Commandes = () => {
     <div className="card border-0 shadow-sm mb-3" style={{ borderRadius: 14, flexShrink: 0 }}>
       <div className="card-body p-3">
         {pastillesJSX}
+        {resumeJSX}
         <div className="row g-2 align-items-center">
           <div className="col-md-4">{champRecherche}</div>
           <div className="col-md">
@@ -261,7 +290,7 @@ const Commandes = () => {
 
       {!isMobile && filtresJSX}
       {/* Téléphone : statuts au-dessus de la recherche, hors de la zone qui défile (toujours visibles) */}
-      {isMobile && commandes.length > 0 && <div style={{ flexShrink: 0 }}>{pastillesJSX}</div>}
+      {isMobile && commandes.length > 0 && <div style={{ flexShrink: 0 }}>{pastillesJSX}{resumeJSX}</div>}
 
       {/* ── Liste (seule zone qui défile ; sur téléphone les filtres défilent avec elle) ── */}
       <div ref={zoneRef} style={{ flex: 1, overflowY: 'auto', overflowX: 'hidden', minHeight: 0 }}>
