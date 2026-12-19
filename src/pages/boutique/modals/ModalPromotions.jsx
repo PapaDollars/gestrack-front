@@ -22,13 +22,21 @@ const etatInitial = (produits) => Object.fromEntries(produits.map(p => [p.id, {
   // Soldes OU Vente Flash : un ancien produit avec les deux garde la Vente Flash
   enSolde: !!p.enSolde && !p.venteFlash, venteFlash: !!p.venteFlash,
   prixAvantSolde: p.venteFlash ? '' : champ(p.prixAvantSolde, p), prixAvantFlash: champ(p.prixAvantFlash, p),
+  // Prix de vente pendant la promotion (= prix de vente du produit)
+  prixVente: champ(p.prixVente, p),
 }]));
 
-const ChampPrix = ({ couleur, libelle, unite, valeur, onChange }) => (
+// Promotion retirée : le prix de vente revient au prix d'avant (s'il était rempli)
+const retraitPromotion = (e) => {
+  const avant = e.venteFlash ? e.prixAvantFlash : e.enSolde ? e.prixAvantSolde : '';
+  return { enSolde: false, venteFlash: false, prixAvantSolde: '', prixAvantFlash: '', ...(parseFloat(avant) > 0 && { prixVente: avant }) };
+};
+
+const ChampPrix = ({ couleur, libelle, unite, valeur, onChange, placeholder = '' }) => (
   <div className="col-12 col-sm-6">
     <label className="small fw-semibold mb-1" style={{ color: couleur }}>{libelle} (par {unite})</label>
     <div className="input-group input-group-sm">
-      <input type="number" inputMode="decimal" min="0" step="any" className="form-control" placeholder="Facultatif"
+      <input type="number" inputMode="decimal" min="0" step="any" className="form-control" placeholder={placeholder}
         value={valeur} onChange={(e) => onChange(e.target.value)} />
       <span className="input-group-text">FCFA</span>
     </div>
@@ -58,6 +66,14 @@ const ModalPromotions = ({ produits, api, lieu = 'Boutique', onFermer, onSucces 
       && (!enPromoSeuls || etat[p.id].enSolde || etat[p.id].venteFlash));
   }, [produits, recherche, categorie, enPromoSeuls, etat]);
 
+  // Prix d'avant laissé vide : c'est le prix de la boutique (prix de vente enregistré) qui compte
+  const prixBoutique = (id) => initial[id].prixVente;
+  const avantEffectif = (id, v) => (parseFloat(v) > 0 ? v : prixBoutique(id));
+  const activerSoldes = (id, e) => ({ enSolde: true, venteFlash: false, prixAvantFlash: '',
+    prixAvantSolde: e.prixAvantSolde || e.prixAvantFlash || prixBoutique(id) });
+  const activerFlash = (id, e) => ({ venteFlash: true, enSolde: false, prixAvantSolde: '',
+    prixAvantFlash: e.prixAvantFlash || e.prixAvantSolde || prixBoutique(id) });
+
   const maj = (id, champs) => setEtat(prev => ({ ...prev, [id]: { ...prev[id], ...champs } }));
   const basculer = (id) => setSelection(prev => {
     const s = new Set(prev);
@@ -70,16 +86,16 @@ const ModalPromotions = ({ produits, api, lieu = 'Boutique', onFermer, onSucces 
     visibles.forEach(p => { if (oui) s.add(p.id); else s.delete(p.id); });
     return s;
   });
-  // Action sur tous les produits cochés
+  // Action sur tous les produits cochés (champs fixes, ou calculés pour chaque produit)
   const appliquer = (champs) => setEtat(prev => {
     const suite = { ...prev };
-    selection.forEach(id => { suite[id] = { ...suite[id], ...champs }; });
+    selection.forEach(id => { suite[id] = { ...suite[id], ...(typeof champs === 'function' ? champs(suite[id], id) : champs) }; });
     return suite;
   });
 
   const modifies = produits.filter(p => {
     const a = initial[p.id]; const b = etat[p.id];
-    return a.enSolde !== b.enSolde || a.venteFlash !== b.venteFlash
+    return a.enSolde !== b.enSolde || a.venteFlash !== b.venteFlash || a.prixVente !== b.prixVente
       || (b.enSolde && a.prixAvantSolde !== b.prixAvantSolde)
       || (b.venteFlash && a.prixAvantFlash !== b.prixAvantFlash);
   });
@@ -92,19 +108,26 @@ const ModalPromotions = ({ produits, api, lieu = 'Boutique', onFermer, onSucces 
   };
 
   const demanderConfirmation = () => {
+    const sansPrix = modifies.find(p => !(parseFloat(etat[p.id].prixVente) > 0));
+    if (sansPrix) {
+      toast.error(`« ${sansPrix.nom} » : indiquez le prix de vente (prix soldé)`);
+      return;
+    }
     const invalide = modifies.find(p => {
       const e = etat[p.id];
-      const vente = (p.prixVente || 0) * ratioDe(p);
-      const trop = (v) => v && parseFloat(v) <= vente;
+      const vente = parseFloat(e.prixVente) || 0;
+      const trop = (v) => parseFloat(avantEffectif(p.id, v)) <= vente;
       return (e.enSolde && trop(e.prixAvantSolde)) || (e.venteFlash && trop(e.prixAvantFlash));
     });
     if (invalide) {
-      toast.error(`« ${invalide.nom} » : le prix d'avant doit être plus élevé que le prix de vente`);
+      toast.error(`« ${invalide.nom} » : le prix soldé doit être plus bas que le prix d'avant (prix de la boutique s'il n'est pas changé)`);
       return;
     }
     const soldes = modifies.filter(p => etat[p.id].enSolde && !initial[p.id].enSolde).length;
     const flash = modifies.filter(p => etat[p.id].venteFlash && !initial[p.id].venteFlash).length;
+    const prix = modifies.filter(p => etat[p.id].prixVente !== initial[p.id].prixVente).length;
     const parties = [
+      prix && `${prix} prix de vente changé(s).`,
       soldes && `${soldes} produit(s) passeront en Soldes : leurs ventes ne compteront plus dans les bénéfices.`,
       flash && `${flash} produit(s) passeront en Vente Flash.`,
     ].filter(Boolean);
@@ -119,7 +142,9 @@ const ModalPromotions = ({ produits, api, lieu = 'Boutique', onFermer, onSucces 
         const parPs = (v) => (v ? parseFloat(v) / ratioDe(p) : 0);
         return {
           id: p.id, enSolde: e.enSolde, venteFlash: e.venteFlash,
-          prixAvantSolde: parPs(e.prixAvantSolde), prixAvantFlash: parPs(e.prixAvantFlash),
+          prixAvantSolde: e.enSolde ? parPs(avantEffectif(p.id, e.prixAvantSolde)) : 0,
+          prixAvantFlash: e.venteFlash ? parPs(avantEffectif(p.id, e.prixAvantFlash)) : 0,
+          ...(e.prixVente !== initial[p.id].prixVente && { prixVente: parPs(e.prixVente) }),
         };
       });
       const reponse = await api.enregistrerPromotions(changements);
@@ -144,7 +169,7 @@ const ModalPromotions = ({ produits, api, lieu = 'Boutique', onFermer, onSucces 
               </h5>
               <div className="small text-muted">Soldes et Vente Flash sur plusieurs produits</div>
               <div className="small text-muted" style={{ fontSize: 12 }}>
-                Le prix d'avant est barré sur les pages publiques seulement s'il est plus grand que le prix affiché (prix catalogue s'il est rempli, sinon prix de vente).
+                Le prix d'avant est barré sur les pages publiques seulement s'il est plus grand que le prix affiché (prix du site vitrine s'il est rempli, sinon prix de vente).
               </div>
             </div>
             <button className="btn btn-light btn-sm rounded-circle ms-auto flex-shrink-0 align-self-start" aria-label="Fermer" onClick={onFermer} disabled={envoi}>
@@ -187,15 +212,15 @@ const ModalPromotions = ({ produits, api, lieu = 'Boutique', onFermer, onSucces 
                   {selection.size}<span className="d-sm-none"> choisi(s)</span><span className="d-none d-sm-inline"> sélectionné(s)</span>
                 </span>
                 <button type="button" className="btn btn-sm text-nowrap flex-shrink-0 px-2" style={{ background: '#f3f4f6', color: '#6b7280', borderRadius: 8 }}
-                  onClick={() => appliquer({ enSolde: false, venteFlash: false, prixAvantSolde: '', prixAvantFlash: '' })}>
+                  onClick={() => appliquer(retraitPromotion)}>
                   <FontAwesomeIcon icon={faBan} className="me-1" />Retirer
                 </button>
                 <button type="button" className="btn btn-sm text-nowrap flex-shrink-0 px-2" style={{ background: '#fef3c7', color: '#b45309', borderRadius: 8 }}
-                  onClick={() => appliquer({ enSolde: true, venteFlash: false, prixAvantFlash: '' })}>
+                  onClick={() => appliquer((e, id) => activerSoldes(id, e))}>
                   <FontAwesomeIcon icon={faTags} className="me-1" />Soldes
                 </button>
                 <button type="button" className="btn btn-sm text-nowrap flex-shrink-0 px-2" style={{ background: '#fee2e2', color: '#dc2626', borderRadius: 8 }}
-                  onClick={() => appliquer({ venteFlash: true, enSolde: false, prixAvantSolde: '' })}>
+                  onClick={() => appliquer((e, id) => activerFlash(id, e))}>
                   <FontAwesomeIcon icon={faBolt} className="me-1" />Vente Flash
                 </button>
               </div>
@@ -223,10 +248,10 @@ const ModalPromotions = ({ produits, api, lieu = 'Boutique', onFermer, onSucces 
                         <div className="small" style={{ color: '#00a881' }}>{formatMontant((p.prixVente || 0) * ratioDe(p))} / {unite}</div>
                         {/* Prix du catalogue public (Paramètres > Sites vitrine) — déjà dans la liste, aucune lecture en plus */}
                         {!p.afficherPrixCatalogue
-                          ? <div className="text-muted" style={{ fontSize: 12 }}>Prix masqué sur le catalogue</div>
+                          ? <div className="text-muted" style={{ fontSize: 12 }}>Prix masqué sur le site vitrine</div>
                           : p.prixCatalogue > 0 && (
                             <div className="text-muted" style={{ fontSize: 12 }}>
-                              Catalogue : {formatMontant(p.prixCatalogue * ratioDe(p))} / {unite}
+                              Site vitrine : {formatMontant(p.prixCatalogue * ratioDe(p))} / {unite}
                             </div>
                           )}
                       </div>
@@ -234,31 +259,34 @@ const ModalPromotions = ({ produits, api, lieu = 'Boutique', onFermer, onSucces 
                         <button type="button" className="btn btn-sm" aria-pressed={e.enSolde}
                           style={{ background: e.enSolde ? '#d97706' : 'var(--bs-secondary-bg)', color: e.enSolde ? '#fff' : 'var(--bs-secondary-color)', borderRadius: 8 }}
                           onClick={() => maj(p.id, e.enSolde
-                            ? { enSolde: false, prixAvantSolde: '' }
-                            : { enSolde: true, venteFlash: false, prixAvantFlash: '' })}>
+                            ? retraitPromotion(e)
+                            : activerSoldes(p.id, e))}>
                           Soldes
                         </button>
                         <button type="button" className="btn btn-sm" aria-pressed={e.venteFlash}
                           style={{ background: e.venteFlash ? '#dc2626' : 'var(--bs-secondary-bg)', color: e.venteFlash ? '#fff' : 'var(--bs-secondary-color)', borderRadius: 8 }}
                           onClick={() => maj(p.id, e.venteFlash
-                            ? { venteFlash: false, prixAvantFlash: '' }
-                            : { venteFlash: true, enSolde: false, prixAvantSolde: '' })}>
+                            ? retraitPromotion(e)
+                            : activerFlash(p.id, e))}>
                           <FontAwesomeIcon icon={faBolt} className="me-1" />Flash
                         </button>
                       </div>
                     </div>
                     {(e.enSolde || e.venteFlash) && (
                       <div className="row g-2 mt-1">
-                        {e.enSolde && <ChampPrix couleur="#b45309" libelle="Prix d'avant Soldes" unite={unite}
+                        {/* Prix pratiqué pendant la promotion : devient le prix de vente du produit */}
+                        <ChampPrix couleur="#00a881" libelle={e.venteFlash ? 'Prix Flash' : 'Prix soldé'} unite={unite} placeholder="Obligatoire"
+                          valeur={e.prixVente} onChange={(v) => maj(p.id, { prixVente: v })} />
+                        {e.enSolde && <ChampPrix couleur="#b45309" libelle="Prix d'avant Soldes" unite={unite} placeholder={`Prix boutique : ${prixBoutique(p.id)}`}
                           valeur={e.prixAvantSolde} onChange={(v) => maj(p.id, { prixAvantSolde: v })} />}
-                        {e.venteFlash && <ChampPrix couleur="#dc2626" libelle="Prix d'avant Flash" unite={unite}
+                        {e.venteFlash && <ChampPrix couleur="#dc2626" libelle="Prix d'avant Flash" unite={unite} placeholder={`Prix boutique : ${prixBoutique(p.id)}`}
                           valeur={e.prixAvantFlash} onChange={(v) => maj(p.id, { prixAvantFlash: v })} />}
                       </div>
                     )}
                     {alerteCatalogue(p, e) && (
                       <div className="small mt-2" style={{ color: '#b45309' }}>
                         <FontAwesomeIcon icon={faExclamationTriangle} className="me-1" />
-                        Prix catalogue public : {formatMontant(p.prixCatalogue * ratioDe(p))} / {unite}. Mettez un prix d'avant plus élevé, sinon il ne sera pas barré sur le catalogue.
+                        Prix du site vitrine : {formatMontant(p.prixCatalogue * ratioDe(p))} / {unite}. Mettez un prix d'avant plus élevé, sinon il ne sera pas barré sur le site vitrine.
                       </div>
                     )}
                   </div>

@@ -4,6 +4,14 @@ import { fmtDH } from '@/utils/pdf';
 import { cleGroupe, labelGroupe } from '@/pages/finances/mes-finances/utils';
 
 // ── Composant tableau groupé ──────────────────────────────────────────────
+// « 2 dz » ; quantité qui ne tombe pas juste dans l'unité (ex. 7 ps vendues d'un produit en dz) : en pièces
+const quantiteVendue = (v) => {
+  if (v.type === 'remise' || !(v.quantitePs > 0)) return '';
+  const q = v.quantite;
+  if (q > 0 && Number.isInteger(Math.round(q * 1000) / 1000)) return `${Math.round(q).toLocaleString('fr-FR')} ${v.unite || 'ps'}`;
+  return `${v.quantitePs.toLocaleString('fr-FR')} ps`;
+};
+
 // Bénéfice d'une vente : violet si positif, rouge si négatif ; « — » si le prix d'achat est
 // inconnu (la vente ne compte alors pas dans le bénéfice)
 const Benefice = ({ v, formatMontant }) => {
@@ -86,7 +94,10 @@ const TableauVentes = ({ ventes, groupement, formatMontant, couleur, offsetStick
                     )}
                   </div>
                   <div className="text-muted" style={{ fontSize: 'var(--txt-sm)' }}>
-                    {v.categorie ? `${v.categorie} · ` : ''}{v.details || 'Sortie'}
+                    {v.categorie ? `${v.categorie} · ` : ''}
+                    {/* Quantité vendue : déjà reçue avec la vente (aucune lecture en plus) */}
+                    {quantiteVendue(v) && <span className="fw-semibold" style={{ color: 'var(--bs-body-color)' }}>{quantiteVendue(v)} · </span>}
+                    {v.details || 'Sortie'}
                   </div>
                 </div>
                 <div className="text-end flex-shrink-0">

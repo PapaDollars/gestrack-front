@@ -23,7 +23,7 @@ const TableauRupture = ({ lignes = [] }) => (
               <div className="fw-semibold" style={{ color: 'var(--bs-body-color)', lineHeight: 1.25 }}>{l.nom}</div>
               <div className="text-muted" style={{ fontSize: 11 }}>{l.source === 'magasin' ? 'Magasin' : 'Boutique'}</div>
             </td>
-            <td className="text-end">{nb(l.stockDisponible)} ps</td>
+            <td className="text-end fw-semibold" style={{ color: '#00a881' }}>{nb(l.stockDisponible)} ps</td>
             <td className="text-end">{nb(l.quantiteDemandee)} ps</td>
             <td className="text-end pe-3 fw-semibold" style={{ color: '#dc2626' }}>
               {nb(Math.max(0, l.quantiteDemandee - l.stockDisponible))} ps
