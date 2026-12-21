@@ -7,7 +7,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useOutletContext, useSearchParams } from 'react-router-dom';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import {
-  faClipboardList, faPlus, faSearch, faTimes, faSpinner, faBoxOpen, faLink, faFilter, faTruck,
+  faClipboardList, faPlus, faSearch, faTimes, faSpinner, faBoxOpen, faLink, faFilter, faTruck, faFilePen, faCheck, faTrash,
 } from '@fortawesome/free-solid-svg-icons';
 import { toast } from 'react-toastify';
 import { fournisseursAPI, fournisseursContactsAPI, produitsAPI, magasinAPI, estMisEnAttente } from '@/services/api';
@@ -21,6 +21,7 @@ import ModalConfirmation from '@/components/common/ModalConfirmation';
 import BarreRechercheCollante, { STYLE_CARTE_SOUS_BARRE } from '@/components/common/BarreRechercheCollante';
 import ModalCommande from '@/pages/fournisseurs/modals/ModalCommande';
 import ModalDetailCommande, { STATUTS } from '@/pages/fournisseurs/modals/ModalDetailCommande';
+import { useBrouillons, supprimerBrouillon } from '@/services/brouillons';
 
 const PAR_PAGE = 30;
 const enCours = (c) => c.statut === 'EN_ATTENTE' || c.statut === 'EN_COURS';
@@ -66,7 +67,10 @@ const Commandes = () => {
   const carteFiltresRef = useRef(null);
   const pastillesRef = useRef(null);
 
-  const [modalForm, setModalForm]       = useState(null); // null | { commande, fournisseur }
+  const [modalForm, setModalForm]       = useState(null); // null | { commande, fournisseur, brouillon? }
+  // Brouillons (gardés sur l'appareil, jamais envoyés) : pastille « Brouillons » des statuts
+  const brouillons = useBrouillons('commandes');
+  const [confirmSupprBrouillon, setConfirmSupprBrouillon] = useState(null);
   const [modalDetailId, setModalDetailId] = useState(null);
   const [confirmSupprId, setConfirmSupprId] = useState(null);
   const [enSuppression, setEnSuppression] = useState(false);
@@ -99,6 +103,15 @@ const Commandes = () => {
   // Statut : celui de l'adresse ; sans précision, les commandes en cours (s'il y en a)
   const nbEnCours = commandes.filter(enCours).length;
   const statut = params.get('statut') || (chargement || nbEnCours > 0 ? 'en-cours' : 'toutes');
+  const vueBrouillons = statut === 'brouillons';
+  // Plus aucun brouillon : retour aux commandes en cours / toutes
+  useEffect(() => { if (vueBrouillons && brouillons.length === 0) setParams({}, { replace: true }); }, [vueBrouillons, brouillons.length]); // eslint-disable-line
+  // Rouvre un brouillon au formulaire (modification d'une commande existante si c'en était une)
+  const ouvrirBrouillon = (b, valider = false) => {
+    const commande = b.commandeId ? commandes.find(c => c.id === b.commandeId) || null : null;
+    const f = b.etat?.fournisseur ? fournisseurs.find(x => x.id === b.etat.fournisseur.id) || b.etat.fournisseur : null;
+    setModalForm({ commande, fournisseur: commande ? f : null, brouillon: b, valider });
+  };
   const choisirStatut = (val) => { setParams({ statut: val }, { replace: true }); setNbAffichees(PAR_PAGE); };
 
   const produitDe = (c) => produits.find(p => p.id === c.produitId && p.source === (c.produitSource || 'magasin'));
@@ -230,6 +243,21 @@ const Commandes = () => {
           </button>
         );
       })}
+      {brouillons.length > 0 && (() => {
+        const actif = vueBrouillons;
+        return (
+          <button type="button" role="tab" aria-selected={actif}
+            className="btn btn-sm rounded-pill d-flex align-items-center gap-2 fw-semibold flex-shrink-0 text-nowrap"
+            style={{
+              border: `1px solid ${actif ? '#d97706' : 'rgba(245,158,11,0.6)'}`,
+              background: actif ? '#d97706' : 'rgba(245,158,11,0.08)', color: actif ? '#fff' : '#b45309',
+            }}
+            onClick={() => choisirStatut('brouillons')}>
+            <FontAwesomeIcon icon={faFilePen} /> Brouillons
+            <span className="badge rounded-pill" style={{ background: actif ? 'rgba(255,255,255,0.25)' : 'rgba(245,158,11,0.2)', color: 'inherit' }}>{brouillons.length}</span>
+          </button>
+        );
+      })()}
     </div>
   );
 
@@ -290,18 +318,71 @@ const Commandes = () => {
 
       {!isMobile && filtresJSX}
       {/* Téléphone : statuts au-dessus de la recherche, hors de la zone qui défile (toujours visibles) */}
-      {isMobile && commandes.length > 0 && <div style={{ flexShrink: 0 }}>{pastillesJSX}{resumeJSX}</div>}
+      {isMobile && (commandes.length > 0 || brouillons.length > 0) && <div style={{ flexShrink: 0 }}>{pastillesJSX}{!vueBrouillons && resumeJSX}</div>}
 
       {/* ── Liste (seule zone qui défile ; sur téléphone les filtres défilent avec elle) ── */}
       <div ref={zoneRef} style={{ flex: 1, overflowY: 'auto', overflowX: 'hidden', minHeight: 0 }}>
-        {isMobile && commandes.length > 0 && (<>
+        {isMobile && commandes.length > 0 && !vueBrouillons && (<>
           {/* Recherche collée en haut + bouton « Filtres » pour revenir aux filtres (comme les autres pages) */}
           <BarreRechercheCollante nbFiltresActifs={nbFiltresActifs} zoneRef={zoneRef} cibleRef={carteFiltresRef}>
             {champRecherche}
           </BarreRechercheCollante>
           <div ref={carteFiltresRef}>{filtresJSX}</div>
         </>)}
-        {filtrees.length === 0 ? (
+        {vueBrouillons ? (
+          <div className="row g-3" style={{ paddingBottom: '1rem' }}>
+            <div className="col-12">
+              <div className="small px-3 py-2 rounded-3" style={{ background: 'rgba(245,158,11,0.10)', color: '#92400e' }}>
+                Gardées sur cet appareil seulement : rien n'est envoyé au serveur tant que vous ne validez pas.
+                Elles sont perdues si les données du navigateur sont effacées.
+              </div>
+            </div>
+            {brouillons.map(b => (
+              <div key={b.id} className="col-12 col-lg-6">
+                <div className="card border-0 shadow-sm h-100 d-flex flex-row overflow-hidden" role="button" tabIndex={0}
+                  style={{ borderRadius: 14, cursor: 'pointer', border: '1.5px dashed #f59e0b' }}
+                  onClick={() => ouvrirBrouillon(b)}
+                  onKeyDown={(e) => { if (e.key === 'Enter') ouvrirBrouillon(b); }}>
+                  <div className="flex-shrink-0 d-flex align-items-center justify-content-center"
+                    style={{ width: isMobile ? 96 : 132, background: 'var(--bs-secondary-bg)' }}>
+                    {b.imageUrl
+                      ? <img src={imageOptimisee(b.imageUrl, 400)} alt="" loading="lazy" className="w-100 h-100" style={{ objectFit: 'contain' }} />
+                      : <FontAwesomeIcon icon={faFilePen} size="2x" style={{ color: '#d97706', opacity: 0.6 }} />}
+                  </div>
+                  <div className="flex-grow-1 min-w-0 d-flex flex-column gap-1" style={{ padding: '10px 12px' }}>
+                    <div className="d-flex align-items-start justify-content-between gap-2">
+                      <div className="fw-bold text-truncate" style={{ color: 'var(--bs-body-color)', fontSize: 'var(--txt-lg)' }}>
+                        {b.produitNom || 'Produit non choisi'}
+                      </div>
+                      <span className="badge flex-shrink-0" style={{ background: 'rgba(245,158,11,0.15)', color: '#b45309', fontSize: 'var(--txt-xs)' }}>
+                        {b.commandeId ? 'Modification' : 'Brouillon'}
+                      </span>
+                    </div>
+                    <div className="small text-muted text-truncate">
+                      <FontAwesomeIcon icon={faTruck} className="me-1" style={{ fontSize: 11 }} />
+                      {b.fournisseurNom || 'Fournisseur'} · {fmtDH(b.updatedAt)}
+                    </div>
+                    {b.quantite && <div className="small text-muted">{b.quantite} {b.unite}</div>}
+                    <div className="d-flex gap-1 mt-auto pt-1 justify-content-end" onClick={e => e.stopPropagation()} onKeyDown={e => e.stopPropagation()}>
+                      <button type="button" className="btn btn-sm btn-light" onClick={() => ouvrirBrouillon(b)}>
+                        <FontAwesomeIcon icon={faFilePen} className="me-1" />Modifier
+                      </button>
+                      <button type="button" className="btn btn-sm text-white" style={{ background: '#00d4aa' }}
+                        title="Enregistrer la commande sur le serveur" onClick={() => ouvrirBrouillon(b, true)}>
+                        <FontAwesomeIcon icon={faCheck} className="me-1" />Valider
+                      </button>
+                      <button type="button" className="btn btn-sm" aria-label="Supprimer le brouillon"
+                        style={{ background: 'rgba(239,68,68,0.12)', color: '#ef4444' }}
+                        onClick={() => setConfirmSupprBrouillon(b)}>
+                        <FontAwesomeIcon icon={faTrash} />
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+        ) : filtrees.length === 0 ? (
           <div className="text-center py-5 text-muted">
             <FontAwesomeIcon icon={faBoxOpen} size="3x" className="mb-3 d-block mx-auto" style={{ color: '#cbd5e1' }} />
             {commandes.length === 0 ? (
@@ -409,7 +490,9 @@ const Commandes = () => {
 
       {/* ── Fenêtres (les mêmes que la fiche d'un fournisseur) ── */}
       {modalForm && (
-        <ModalCommande commande={modalForm.commande} fournisseur={modalForm.fournisseur} fournisseurs={fournisseurs}
+        <ModalCommande key={modalForm.brouillon ? `${modalForm.brouillon.id}-${!!modalForm.valider}` : 'form'}
+          commande={modalForm.commande} brouillon={modalForm.brouillon || null} validerAuto={!!modalForm.valider}
+          fournisseur={modalForm.fournisseur} fournisseurs={fournisseurs}
           onFermer={() => setModalForm(null)}
           onSucces={() => { setModalForm(null); charger(); }} />
       )}
@@ -425,6 +508,13 @@ const Commandes = () => {
             setModalForm({ commande: modalDetail, fournisseur: f });
           }}
           onSupprimer={() => { setModalDetailId(null); setConfirmSupprId(modalDetail.id); }}
+        />
+      )}
+      {confirmSupprBrouillon && (
+        <ModalConfirmation
+          message={`Supprimer le brouillon "${confirmSupprBrouillon.produitNom || 'sans nom'}" ? Il n'a jamais été envoyé : il sera perdu.`}
+          onConfirmer={() => { supprimerBrouillon('commandes', confirmSupprBrouillon.id); setConfirmSupprBrouillon(null); toast.success('Brouillon supprimé'); }}
+          onAnnuler={() => setConfirmSupprBrouillon(null)}
         />
       )}
       {confirmSuppr && (

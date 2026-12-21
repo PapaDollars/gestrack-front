@@ -2,7 +2,7 @@
 import React, { useEffect, useState, useMemo, useRef } from 'react';
 import { useOutletContext, useSearchParams, useLocation, useNavigate } from 'react-router-dom';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faPlus, faSpinner, faSearch, faReceipt, faChevronLeft, faChevronRight, faTimes, faFilter } from '@fortawesome/free-solid-svg-icons';
+import { faPlus, faSpinner, faSearch, faReceipt, faChevronLeft, faChevronRight, faTimes, faFilter, faFilePen, faCheck, faTrash } from '@fortawesome/free-solid-svg-icons';
 import { clientsAPI, produitsAPI, magasinAPI, facturesAPI, estMisEnAttente, invalidateCache } from '@/services/api';
 import { fmtDH } from '@/utils/pdf';
 import { useParametres } from '@/context/ParametresContext';
@@ -15,6 +15,7 @@ import { resteAPayer } from '@/utils/factures';
 import { libellePayee, dateCourteFacture } from '@/pages/factures/constants';
 import useIsMobile from '@/hooks/useIsMobile';
 import useDepots, { nomDepot } from '@/hooks/useDepots';
+import { useBrouillons, supprimerBrouillon } from '@/services/brouillons';
 
 const PAR_PAGE = 50;
 
@@ -48,6 +49,12 @@ const Factures = () => {
   const [dateJour, setDateJour] = useState('');
 
   const [modalForm, setModalForm]         = useState(null);
+  // Brouillons (gardés sur l'appareil) : liste affichée à la place des factures, et brouillon
+  // ouvert dans la fenêtre de facture ({ brouillon, valider })
+  const brouillons = useBrouillons('factures');
+  const [vue, setVue] = useState('factures'); // 'factures' | 'brouillons'
+  const [modalBrouillon, setModalBrouillon] = useState(null);
+  const [confirmSupprBrouillon, setConfirmSupprBrouillon] = useState(null);
   const [factureDetail, setFactureDetail] = useState(null);
   const [modalRemise, setModalRemise]     = useState(null);
   const [confirmSuppr, setConfirmSuppr]   = useState(null);
@@ -157,6 +164,9 @@ const Factures = () => {
   const pageCourante = Math.min(page, totalPages);
   const facturesPag  = facturesFiltrees.slice((pageCourante - 1) * PAR_PAGE, pageCourante * PAR_PAGE);
 
+  // Plus aucun brouillon : retour à la liste des factures
+  useEffect(() => { if (vue === 'brouillons' && brouillons.length === 0) setVue('factures'); }, [vue, brouillons.length]);
+
   // Remonte la liste en haut à chaque changement de page — sinon le clic sur « suivant »,
   // fait tout en bas, laisse la vue sur le bas de la nouvelle page.
   useEffect(() => {
@@ -189,8 +199,34 @@ const Factures = () => {
           </button>
         </div>
 
+        {/* Factures enregistrées / brouillons gardés sur l'appareil */}
+        {brouillons.length > 0 && (
+          <div className="d-flex gap-2 mb-2" role="tablist" aria-label="Factures ou brouillons">
+            {[
+              { val: 'factures',   label: 'Factures',   n: factures.length },
+              { val: 'brouillons', label: 'Brouillons', n: brouillons.length, icone: faFilePen },
+            ].map(o => {
+              const actif = vue === o.val;
+              const couleur = o.val === 'brouillons' ? '#d97706' : '#00a881';
+              return (
+                <button key={o.val} type="button" role="tab" aria-selected={actif}
+                  className="btn btn-sm rounded-pill d-flex align-items-center gap-2 fw-semibold text-nowrap"
+                  style={{
+                    border: `1px solid ${actif ? couleur : 'var(--bs-border-color)'}`,
+                    background: actif ? couleur : 'var(--bs-body-bg)', color: actif ? '#fff' : 'var(--bs-body-color)',
+                  }}
+                  onClick={() => setVue(o.val)}>
+                  {o.icone && <FontAwesomeIcon icon={o.icone} />}
+                  {o.label}
+                  <span className="badge rounded-pill" style={{ background: actif ? 'rgba(255,255,255,0.25)' : 'var(--bs-secondary-bg)', color: 'inherit' }}>{o.n}</span>
+                </button>
+              );
+            })}
+          </div>
+        )}
+
         {/* Barre de recherche + filtres date et montant */}
-        {factures.length > 0 && (
+        {factures.length > 0 && vue === 'factures' && (
           <div className="row g-2 align-items-end mb-2">
             <div className="col-12 col-lg-4">
               <div className="input-group">
@@ -259,7 +295,56 @@ const Factures = () => {
 
       {/* Zone scrollable — historique */}
       <div style={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column', paddingTop: '0.25rem' }}>
-        {factures.length === 0 ? (
+        {vue === 'brouillons' ? (
+          <div className="card border-0 shadow-sm" style={{ borderRadius: 14, overflow: 'hidden', flex: '0 1 auto', minHeight: 0, display: 'flex', flexDirection: 'column' }}>
+            <div className="small px-3 px-sm-4 py-2" style={{ background: 'rgba(245,158,11,0.10)', color: '#92400e', flexShrink: 0 }}>
+              Gardés sur cet appareil seulement : ni envoyés au serveur, ni retirés du stock.
+              Ils sont perdus si les données du navigateur sont effacées.
+            </div>
+            <div style={{ flex: '1 1 auto', minHeight: 0, overflowY: 'auto', overflowX: 'hidden' }}>
+              {brouillons.map((b, i) => {
+                const nomClient = `${b.clientPrenom || ''} ${b.clientNom || ''}`.trim() || 'Client non choisi';
+                return (
+                  <div key={b.id}
+                    className="d-flex align-items-center gap-2 px-2 px-sm-4 py-2 flex-wrap"
+                    style={{ borderBottom: i < brouillons.length - 1 ? '1px solid var(--bs-border-color)' : 'none', cursor: 'pointer' }}
+                    onClick={() => setModalBrouillon({ brouillon: b, valider: false })}>
+                    <div className="d-flex align-items-center justify-content-center rounded-circle flex-shrink-0"
+                      style={{ width: 34, height: 34, background: 'rgba(245,158,11,0.15)' }}>
+                      <FontAwesomeIcon icon={faFilePen} style={{ color: '#d97706' }} />
+                    </div>
+                    <div className="flex-grow-1 min-w-0">
+                      <div className="fw-semibold text-truncate" style={{ color: 'var(--bs-body-color)' }}>
+                        {b.numero ? `${b.numero} (modification)` : 'Brouillon'}
+                        <span className="text-muted fw-normal ms-1">· {nomClient}</span>
+                      </div>
+                      <div className="text-muted" style={{ fontSize: 'var(--txt-sm)' }}>
+                        {b.nbProduits || 0} produit(s) · {fmtDH(b.updatedAt)}
+                      </div>
+                    </div>
+                    <div className="fw-bold text-nowrap" style={{ color: '#1d4ed8' }}>{formatMontant(b.montantTotal || 0)}</div>
+                    <div className="d-flex gap-1 flex-shrink-0" onClick={e => e.stopPropagation()}>
+                      <button type="button" className="btn btn-sm btn-light" title="Modifier le brouillon"
+                        onClick={() => setModalBrouillon({ brouillon: b, valider: false })}>
+                        <FontAwesomeIcon icon={faFilePen} /><span className="d-none d-md-inline ms-1">Modifier</span>
+                      </button>
+                      <button type="button" className="btn btn-sm text-white" style={{ background: '#00d4aa' }}
+                        title="Enregistrer la facture sur le serveur"
+                        onClick={() => setModalBrouillon({ brouillon: b, valider: true })}>
+                        <FontAwesomeIcon icon={faCheck} /><span className="d-none d-md-inline ms-1">Valider</span>
+                      </button>
+                      <button type="button" className="btn btn-sm" title="Supprimer le brouillon"
+                        style={{ background: 'rgba(239,68,68,0.12)', color: '#ef4444' }}
+                        onClick={() => setConfirmSupprBrouillon(b)}>
+                        <FontAwesomeIcon icon={faTrash} />
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        ) : factures.length === 0 ? (
           <div className="text-center py-5 text-muted">
             <FontAwesomeIcon icon={faReceipt} size="3x" className="mb-3 d-block" style={{ color: '#cbd5e1' }} />
             <p>Aucune facture créée pour le moment</p>
@@ -367,6 +452,30 @@ const Factures = () => {
           produits={produitsAvecDepot}
           onFermer={() => { setModalForm(null); revenirAuxDettes(); }}
           onSucces={(data) => { apresSucces(data); revenirAuxDettes(); }}
+        />
+      )}
+
+      {/* Brouillon rouvert (à modifier ou à valider) */}
+      {modalBrouillon && (
+        <ModalFacture
+          key={`${modalBrouillon.brouillon.id}-${modalBrouillon.valider}`}
+          brouillon={modalBrouillon.brouillon}
+          validerAuto={modalBrouillon.valider}
+          factureToEdit={modalBrouillon.brouillon.factureId
+            ? factures.find(f => f.id === modalBrouillon.brouillon.factureId) || null
+            : null}
+          clients={clients}
+          produits={produitsAvecDepot}
+          onFermer={() => setModalBrouillon(null)}
+          onSucces={(data) => { apresSucces(data); setModalBrouillon(null); }}
+        />
+      )}
+
+      {confirmSupprBrouillon && (
+        <ModalConfirmation
+          message="Supprimer ce brouillon ? La facture n'a jamais été envoyée : elle sera perdue."
+          onConfirmer={() => { supprimerBrouillon('factures', confirmSupprBrouillon.id); setConfirmSupprBrouillon(null); toast.success('Brouillon supprimé'); }}
+          onAnnuler={() => setConfirmSupprBrouillon(null)}
         />
       )}
 

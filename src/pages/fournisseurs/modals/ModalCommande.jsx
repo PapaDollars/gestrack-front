@@ -3,7 +3,7 @@
 // la page Commandes, on passe la liste `fournisseurs` et on commence par le choisir.
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faTruck, faTimes, faSearch, faBoxOpen, faPlus, faArrowLeft, faSpinner, faCheck } from '@fortawesome/free-solid-svg-icons';
+import { faTruck, faTimes, faSearch, faBoxOpen, faPlus, faArrowLeft, faSpinner, faCheck, faFilePen } from '@fortawesome/free-solid-svg-icons';
 import { fournisseursAPI, produitsAPI, magasinAPI, estMisEnAttente } from '@/services/api';
 import { useParametres } from '@/context/ParametresContext';
 import { toast } from 'react-toastify';
@@ -14,6 +14,7 @@ import { useOutletContext } from 'react-router-dom';
 import { moduleExclu } from '@/utils/acces';
 import useDepots, { nomDepot } from '@/hooks/useDepots';
 import ChoixFournisseur from '@/pages/fournisseurs/modals/ChoixFournisseur';
+import { enregistrerBrouillon, supprimerBrouillon } from '@/services/brouillons';
 
 const UNITES_STD = ['ps', 'dz', 'paq', 'crt', 'sac', 'ballo'];
 
@@ -25,7 +26,9 @@ const reconstituerPrixUnite = (valeurParPiece, unite, objetRatio) => {
   return +(valeurParPiece * psParUnite(unite, objetRatio)).toFixed(4);
 };
 
-const ModalCommande = ({ commande = null, fournisseur: fournisseurInitial = null, fournisseurs = null, onFermer, onSucces }) => {
+// brouillon : commande gardée sur l'appareil (voir services/brouillons), rouverte au formulaire ;
+// validerAuto : l'envoyer aussitôt (bouton « Valider » de la liste des brouillons), mêmes contrôles.
+const ModalCommande = ({ commande = null, brouillon = null, validerAuto = false, fournisseur: fournisseurInitial = null, fournisseurs = null, onFermer, onSucces }) => {
   const [fournisseur, setFournisseur] = useState(fournisseurInitial);
   const avecEtapeFournisseur = !commande && !fournisseurInitial && Array.isArray(fournisseurs);
   // Plan sans magasin (ex. A.1) : seuls les produits de la boutique peuvent être commandés
@@ -124,6 +127,75 @@ const ModalCommande = ({ commande = null, fournisseur: fournisseurInitial = null
       setFormProduit(f => ({ ...f, dzParBallo: p.dzParBallo || '', psParBallo: p.psParBallo || '', balloEnPs: !!p.psParBallo, psParCrt: p.psParCrt || '', psParSac: p.psParSac || '' }));
     }
   }, [produits, commande]); // eslint-disable-line
+
+  // Pré-remplir depuis un brouillon : on reprend directement au formulaire des détails
+  useEffect(() => {
+    if (!brouillon) return;
+    const e = brouillon.etat || {};
+    if (e.fournisseur) setFournisseur(fournisseurs?.find(f => f.id === e.fournisseur.id) || e.fournisseur);
+    setType(e.type || 'existant');
+    if (e.produitLie) setProduitLie(e.produitLie);
+    if (e.form) setForm(f => ({ ...f, ...e.form }));
+    if (e.formProduit) setFormProduit(f => ({ ...f, ...e.formProduit }));
+    if (e.depotCommande) setDepotCommande(e.depotCommande);
+    if (e.imageUrl) setImagePreview(e.imageUrl);
+    setEtape('formulaire');
+  }, [brouillon]); // eslint-disable-line
+
+  // « Valider » un brouillon : envoi du formulaire une fois rempli (et la liste des produits
+  // chargée, pour un produit existant) — une erreur laisse la fenêtre ouverte pour corriger
+  const validationLancee = useRef(false);
+  useEffect(() => {
+    if (!validerAuto || !brouillon || validationLancee.current || etape !== 'formulaire') return;
+    if (type === 'existant' && produits.length === 0) return;
+    validationLancee.current = true;
+    setTimeout(() => document.getElementById('form-commande')?.requestSubmit(), 0);
+  }, [etape, produits, type]); // eslint-disable-line
+
+  // Produit d'un brouillon : remplacé par sa version à jour dès que la liste est chargée
+  useEffect(() => {
+    if (!brouillon || !produitLie) return;
+    const frais = produits.find(x => x.id === produitLie.id && x.source === produitLie.source);
+    if (frais && frais !== produitLie) setProduitLie(frais);
+  }, [produits]); // eslint-disable-line
+
+  // Brouillon : gardé sur cet appareil seulement, rien n'est envoyé au serveur. La photo choisie
+  // n'est pas gardée (trop lourde pour le stockage du navigateur) : à rajouter à la validation.
+  const garderEnBrouillon = () => {
+    const nom = type === 'nouveau' ? formProduit.nom : (produitLie?.nom || commande?.produitNom || '');
+    try {
+      enregistrerBrouillon('commandes', {
+        id: brouillon?.id,
+        commandeId: commande?.id || null,
+        produitNom: nom,
+        fournisseurNom: fournisseur?.nom || '',
+        quantite: type === 'nouveau' ? null : form.quantiteCommandee,
+        unite: type === 'nouveau'
+          ? (formProduit.unitePrincipale === '__custom__' ? formProduit.uniteCustom : formProduit.unitePrincipale)
+          : (form.unite === '__custom__' ? form.uniteCustom : form.unite),
+        produitSource: produitLie?.source || commande?.produitSource || null,
+        imageUrl: produitLie?.image || commande?.imageUrl || null,
+        etat: {
+          fournisseur: fournisseur ? { id: fournisseur.id, nom: fournisseur.nom } : null,
+          type, form, formProduit, depotCommande,
+          // Seulement de quoi l'afficher : il est retrouvé dans la liste à jour à la réouverture
+          produitLie: produitLie ? {
+            id: produitLie.id, source: produitLie.source, nom: produitLie.nom, image: produitLie.image || null,
+            categorie: produitLie.categorie || '', unite: produitLie.unite, unitePrincipale: produitLie.unitePrincipale,
+            dzParBallo: produitLie.dzParBallo, psParBallo: produitLie.psParBallo,
+            psParCrt: produitLie.psParCrt, psParSac: produitLie.psParSac,
+          } : null,
+          imageUrl: typeof imagePreview === 'string' && imagePreview.startsWith('http') ? imagePreview : null,
+        },
+      });
+      toast.success(imageFile
+        ? 'Commande gardée en brouillon (sans la photo, à rajouter à la validation)'
+        : 'Commande gardée en brouillon sur cet appareil (non envoyée)');
+      onFermer();
+    } catch {
+      toast.error("Brouillon non enregistré : l'espace de stockage du navigateur est plein");
+    }
+  };
 
   useEffect(() => {
     const h = (e) => {
@@ -307,6 +379,8 @@ const ModalCommande = ({ commande = null, fournisseur: fournisseurInitial = null
       const reponse = commande
         ? await fournisseursAPI.update(commande.id, payload)
         : await fournisseursAPI.create(payload);
+      // Envoyée (ou mise en file d'attente, qui la rejouera seule) : le brouillon disparaît
+      supprimerBrouillon('commandes', brouillon?.id);
       if (estMisEnAttente(reponse)) return; // pas encore enregistré côté serveur
       toast.success(commande ? 'Commande modifiée' : 'Commande créée');
       onSucces();
@@ -332,6 +406,11 @@ const ModalCommande = ({ commande = null, fournisseur: fournisseurInitial = null
             <h5 className="fw-bold mb-0 flex-grow-1 min-w-0" style={{ color: 'var(--bs-body-color)' }}>
               <FontAwesomeIcon icon={faTruck} className="me-2" style={{ color: '#00d4aa' }} />
               {commande ? 'Modifier la commande' : 'Nouvelle commande'}
+              {brouillon && (
+                <span className="badge ms-2 align-middle" style={{ background: 'rgba(245,158,11,0.15)', color: '#b45309', fontSize: 'var(--txt-xs)' }}>
+                  Brouillon
+                </span>
+              )}
               {!commande && fournisseur && etape !== 'fournisseur' && (
                 <span className="fw-normal text-muted"> — {fournisseur.nom}</span>
               )}
@@ -621,6 +700,15 @@ const ModalCommande = ({ commande = null, fournisseur: fournisseurInitial = null
               </button>
             ) : (
               <button type="button" className="btn btn-light" onClick={onFermer} disabled={envoi}>Annuler</button>
+            )}
+            {/* Brouillon : gardé sur l'appareil, à valider plus tard (serveur injoignable, limite atteinte…) */}
+            {fournisseur && (
+              <button type="button" className="btn d-flex align-items-center gap-2"
+                style={{ background: 'rgba(245,158,11,0.12)', color: '#b45309', border: '1.5px dashed #f59e0b', borderRadius: 10 }}
+                disabled={envoi} title="Garder sur cet appareil sans l'envoyer au serveur"
+                onClick={garderEnBrouillon}>
+                <FontAwesomeIcon icon={faFilePen} /> Brouillon
+              </button>
             )}
             <button type="submit" form="form-commande" className="btn text-white"
               style={{ background: '#00d4aa', borderRadius: 10, minWidth: 140 }} disabled={envoi}>

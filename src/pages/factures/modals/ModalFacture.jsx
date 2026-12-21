@@ -1,7 +1,7 @@
 // Modal : création / modification d'une facture
 import React, { useEffect, useRef, useState } from 'react';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faSpinner, faUser, faReceipt, faCheck, faTimes, faBoxOpen, faChevronUp, faChevronDown } from '@fortawesome/free-solid-svg-icons';
+import { faSpinner, faUser, faReceipt, faCheck, faTimes, faBoxOpen, faChevronUp, faChevronDown, faFilePen } from '@fortawesome/free-solid-svg-icons';
 import { facturesAPI, estMisEnAttente } from '@/services/api';
 import { sousUnites, psParUnite } from '@/services/unites';
 import { useParametres } from '@/context/ParametresContext';
@@ -13,6 +13,7 @@ import RepartitionPaiement, { calculerRepartition } from '@/components/common/Re
 import RechercheClient from '@/pages/factures/components/RechercheClient';
 import RechercheProduit from '@/pages/factures/components/RechercheProduit';
 import useClavierReduitPage from '@/hooks/useClavierReduitPage';
+import { enregistrerBrouillon, supprimerBrouillon } from '@/services/brouillons';
 
 // Boutons « haut / bas de la facture » : visibles seulement à plus de SEUIL_DEFILEMENT px du bord
 const SEUIL_DEFILEMENT = 80;
@@ -26,7 +27,10 @@ const styleBoutonDefilement = (plein) => ({
 });
 
 // ── Modal création / modification ─────────────────────────────────────────────
-const ModalFacture = ({ factureToEdit = null, clients, produits, onFermer, onSucces }) => {
+// brouillon : facture gardée sur l'appareil (voir services/brouillons) à rouvrir ; validerAuto :
+// l'envoyer tout de suite au serveur (bouton « Valider » de la liste des brouillons) — mêmes
+// vérifications et fenêtres (doublon, stock insuffisant) qu'une facture saisie normalement.
+const ModalFacture = ({ factureToEdit = null, brouillon = null, validerAuto = false, clients, produits, onFermer, onSucces }) => {
   const { formatMontant } = useParametres();
   // Android : le clavier ne fait plus glisser « Client / Ajouter un produit » hors de l'écran
   useClavierReduitPage();
@@ -66,7 +70,7 @@ const ModalFacture = ({ factureToEdit = null, clients, produits, onFermer, onSuc
 
   // Pré-remplir si modification
   useEffect(() => {
-    if (!factureToEdit) return;
+    if (!factureToEdit || brouillon) return;
     const c = clients.find(x => x.id === factureToEdit.clientId) || null;
     setClient(c);
     // Anciennes factures (créées avant le choix d'unité) : quantite était toujours en
@@ -93,6 +97,29 @@ const ModalFacture = ({ factureToEdit = null, clients, produits, onFermer, onSuc
     setRemiseActive(factureToEdit.remise > 0);
     setRemiseMotif(factureToEdit.remiseMotif || '');
   }, [factureToEdit]); // eslint-disable-line
+
+  // Pré-remplir depuis un brouillon (client et produits retrouvés dans les listes à jour)
+  useEffect(() => {
+    if (!brouillon) return;
+    const e = brouillon.etat || {};
+    setClient(clients.find(x => x.id === e.client?.id) || e.client || null);
+    setLignes((e.lignes || []).map(l => {
+      const produit = produits.find(p => p.id === l.produitId && p._source === l.source) || null;
+      return {
+        ...l, _cle: l.produitId + (l.source || ''), _produit: produit,
+        uniteOptions: sousUnites(produit?.unitePrincipale || produit?.unite || l.unite || 'ps'),
+      };
+    }));
+    setAvecDette(!!e.avecDette);
+    setAvance(e.avance || '');
+    setAvanceActive(!!e.avanceActive);
+    setMoyen(e.moyenPaiement || 'especes');
+    setPaiementOM(e.paiementOM || '');
+    setPaiementMTN(e.paiementMTN || '');
+    setRemise(e.remise || '');
+    setRemiseActive(!!e.remiseActive);
+    setRemiseMotif(e.remiseMotif || '');
+  }, [brouillon]); // eslint-disable-line
 
   // Sous-total des produits — la remise ne touche jamais aux lignes/au stock, elle ne
   // réduit que le total final facturé (et donc le bénéfice global, pas le prix du produit).
@@ -223,6 +250,9 @@ const ModalFacture = ({ factureToEdit = null, clients, produits, onFermer, onSuc
     const r = factureToEdit
       ? await facturesAPI.update(factureToEdit.id, payload)
       : await facturesAPI.create(payload);
+    // Envoyée (ou mise en file d'attente, qui la rejouera seule) : le brouillon n'a plus lieu
+    // d'être, sinon la valider une seconde fois créerait un doublon
+    supprimerBrouillon('factures', brouillon?.id);
     if (estMisEnAttente(r)) return; // pas encore enregistré côté serveur
     const data = r.data;
     toast.success(factureToEdit
@@ -274,6 +304,43 @@ const ModalFacture = ({ factureToEdit = null, clients, produits, onFermer, onSuc
       setEnvoi(false);
     }
   };
+
+  // Brouillon : gardé sur cet appareil seulement, rien n'est envoyé au serveur ni retiré du stock
+  const garderEnBrouillon = () => {
+    if (!client && lignes.length === 0) { toast.error('Choisissez un client ou ajoutez un produit'); return; }
+    try {
+      enregistrerBrouillon('factures', {
+        id: brouillon?.id,
+        factureId: factureToEdit?.id || null,
+        numero: factureToEdit?.numero || null,
+        clientNom: client?.nom || '',
+        clientPrenom: client?.prenom || '',
+        montantTotal,
+        nbProduits: lignes.length,
+        etat: {
+          client: client ? {
+            id: client.id, nom: client.nom, prenom: client.prenom, telephone: client.telephone,
+            profession: client.profession, photo: client.photo || null,
+          } : null,
+          lignes: lignes.map(({ _cle, _produit, uniteOptions, ...l }) => l),
+          avecDette, avance, avanceActive, moyenPaiement, paiementOM, paiementMTN,
+          remise, remiseActive, remiseMotif,
+        },
+      });
+      toast.success('Facture gardée en brouillon sur cet appareil (non envoyée)');
+      onFermer();
+    } catch {
+      toast.error("Brouillon non enregistré : l'espace de stockage du navigateur est plein");
+    }
+  };
+
+  // « Valider » depuis la liste des brouillons : envoi automatique une fois le formulaire rempli
+  const validationLancee = useRef(false);
+  useEffect(() => {
+    if (!validerAuto || !brouillon || validationLancee.current || lignes.length === 0) return;
+    validationLancee.current = true;
+    soumettre();
+  }, [lignes]); // eslint-disable-line
 
   const confirmerMalgreDoublon = async () => {
     if (!confirmDoublon) return;
@@ -329,6 +396,11 @@ const ModalFacture = ({ factureToEdit = null, clients, produits, onFermer, onSuc
             <h5 className="fw-bold mb-0" style={{ color: 'var(--bs-body-color)' }}>
               <FontAwesomeIcon icon={faReceipt} className="me-2" style={{ color: '#00d4aa' }} />
               {factureToEdit ? `Modifier ${factureToEdit.numero}` : 'Nouvelle facture'}
+              {brouillon && (
+                <span className="badge ms-2 align-middle" style={{ background: 'rgba(245,158,11,0.15)', color: '#b45309', fontSize: 'var(--txt-xs)' }}>
+                  Brouillon
+                </span>
+              )}
             </h5>
             <button className="btn btn-light btn-sm rounded-circle ms-auto" onClick={onFermer}>
               <FontAwesomeIcon icon={faTimes} />
@@ -616,6 +688,14 @@ const ModalFacture = ({ factureToEdit = null, clients, produits, onFermer, onSuc
 
           <div className="modal-footer border-0 px-4 pb-4">
             <button className="btn btn-light" onClick={onFermer} disabled={envoi}>Annuler</button>
+            {/* Brouillon : gardé sur l'appareil, à valider plus tard (serveur injoignable, limite atteinte…) */}
+            <button type="button" className="btn d-flex align-items-center gap-2"
+              style={{ background: 'rgba(245,158,11,0.12)', color: '#b45309', border: '1.5px dashed #f59e0b', borderRadius: 10 }}
+              disabled={envoi || (!client && lignes.length === 0)}
+              title="Garder sur cet appareil sans l'envoyer au serveur"
+              onClick={garderEnBrouillon}>
+              <FontAwesomeIcon icon={faFilePen} /> Brouillon
+            </button>
             <button className="btn text-white d-flex align-items-center gap-2"
               style={{ background: '#00d4aa', borderRadius: 10, minWidth: 160 }}
               disabled={envoi || lignes.length === 0}
@@ -647,6 +727,7 @@ const ModalFacture = ({ factureToEdit = null, clients, produits, onFermer, onSuc
         onConfirmer={confirmerSansRupture}
         chargement={envoi}
         onAnnuler={() => setConfirmRupture(null)}
+        labelAnnuler="Modifier la facture"
         labelConfirmer={`Oui, enregistrer sans ${confirmRupture.lignesInsuffisantes.length > 1 ? 'ces produits' : 'ce produit'}`}
       />
     )}
