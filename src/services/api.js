@@ -91,8 +91,13 @@ api.interceptors.response.use(
     const estVueTracking = cfg?.url?.includes(EP.vitrine.prefixeCatalogue) && cfg?.url?.includes(EP.vitrine.suffixeVue);
     const estExclus = estVueTracking || PREFIXES_SANS_FILE_ATTENTE.some(p => cfg?.url?.includes(p));
     const estRejeu = cfg?.headers?.['X-Sync-Replay'] === '1'; // rejeu depuis la file → ne pas re-mettre en file
+    // Facture / commande (option sansFileAttente) : serveur injoignable → l'écran la garde en
+    // brouillon au lieu de la file d'attente (rejouée plus tard, elle serait abandonnée en cas de
+    // stock insuffisant ou de doublon). Délai dépassé : la requête a peut-être été reçue, elle
+    // passe par la file comme avant (rejeu protégé par la clé d'idempotence).
+    const versBrouillon = cfg?.sansFileAttente === true && error.code !== 'ECONNABORTED' && error.code !== 'ETIMEDOUT';
 
-    if (estErreurReseau && estMutation && !estMultipart && !estExclus && !estRejeu) {
+    if (estErreurReseau && estMutation && !estMultipart && !estExclus && !estRejeu && !versBrouillon) {
       enqueue(cfg);
       // Notifier le contexte (si disponible) — on dispatch un event custom
       window.dispatchEvent(new CustomEvent('gestrack:queued'));
@@ -198,6 +203,10 @@ export const invalidateAll   = () => Object.keys(_cache).forEach(k => delete _ca
 // À vérifier après chaque mutation avant d'afficher un message de succès : si true,
 // la requête n'a PAS atteint le serveur (mise en file d'attente locale en attendant la reconnexion).
 export const estMisEnAttente = (response) => response?.data?.queued === true;
+
+// Serveur injoignable (pas de réponse, hors délai dépassé) : l'envoi n'est jamais arrivé
+export const estServeurInjoignable = (err) =>
+  !!err && !err.response && err.code !== 'ECONNABORTED' && err.code !== 'ETIMEDOUT';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // CLIENTS
@@ -438,8 +447,8 @@ export const financesAPI = {
 // ─────────────────────────────────────────────────────────────────────────────
 export const fournisseursAPI = {
   getAll:          ()                => api.get(EP.fournisseurs.racine),
-  create:          (data)            => { const isfd = data instanceof FormData; return api.post(EP.fournisseurs.racine, data, isfd ? { headers: { 'Content-Type': 'multipart/form-data' } } : {}); },
-  update:          (id, data)        => { const isfd = data instanceof FormData; return api.put(EP.fournisseurs.parId(id), data, isfd ? { headers: { 'Content-Type': 'multipart/form-data' } } : {}); },
+  create:          (data, opts = {}) => { const isfd = data instanceof FormData; return api.post(EP.fournisseurs.racine, data, isfd ? { ...opts, headers: { 'Content-Type': 'multipart/form-data' } } : opts); },
+  update:          (id, data, opts = {}) => { const isfd = data instanceof FormData; return api.put(EP.fournisseurs.parId(id), data, isfd ? { ...opts, headers: { 'Content-Type': 'multipart/form-data' } } : opts); },
   delete:          (id)              => api.delete(EP.fournisseurs.parId(id)),
   ajouterLivraison:(id, data)        => api.post(EP.fournisseurs.livraisons(id), data),
   validerLivraison:(id, lid, data={})=> api.post(EP.fournisseurs.validerLivraison(id, lid), data),
@@ -447,11 +456,13 @@ export const fournisseursAPI = {
   supprimerLivraison:(id, lid)       => api.delete(EP.fournisseurs.livraison(id, lid)),
 };
 
+// Liste gardée sur l'appareil (comme clients / produits) : sans connexion, on peut encore choisir
+// le fournisseur d'une commande et la garder en brouillon
 export const fournisseursContactsAPI = {
-  getAll: ()         => api.get(EP.fournisseursContacts.racine),
-  create: (data)     => api.post(EP.fournisseursContacts.racine, data),
-  update: (id, data) => api.put(EP.fournisseursContacts.parId(id), data),
-  delete: (id)       => api.delete(EP.fournisseursContacts.parId(id)),
+  getAll: ()         => cGet('fournisseursContacts', () => api.get(EP.fournisseursContacts.racine)),
+  create: (data)     => api.post(EP.fournisseursContacts.racine, data).then(r => { cDel('fournisseursContacts'); return r; }),
+  update: (id, data) => api.put(EP.fournisseursContacts.parId(id), data).then(r => { cDel('fournisseursContacts'); return r; }),
+  delete: (id)       => api.delete(EP.fournisseursContacts.parId(id)).then(r => { cDel('fournisseursContacts'); return r; }),
 };
 
 // Vitrine publique — pas d'authentification requise
@@ -481,9 +492,9 @@ export const facturesAPI = {
   getAll:  ()           => api.get(EP.factures.racine),
   // 'finances' invalidé aussi : une facture (création, modif de lignes, remise...) change
   // le stock et/ou le bénéfice affichés dans Mes Finances.
-  create:  (data)       => api.post(EP.factures.racine, data)
+  create:  (data, opts = {}) => api.post(EP.factures.racine, data, opts)
                               .then(r => { cDel('dettes', 'dettes_relancer', 'clients', 'finances'); return r; }),
-  update:  (id, data)   => api.put(EP.factures.parId(id), data)
+  update:  (id, data, opts = {}) => api.put(EP.factures.parId(id), data, opts)
                               .then(r => { cDel('dettes', 'dettes_relancer', 'clients', 'finances'); return r; }),
   delete:  (id)         => api.delete(EP.factures.parId(id))
                               .then(r => { cDel('dettes', 'dettes_relancer', 'clients', 'finances'); return r; }),

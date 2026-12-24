@@ -2,7 +2,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faSpinner, faUser, faReceipt, faCheck, faTimes, faBoxOpen, faChevronUp, faChevronDown, faFilePen } from '@fortawesome/free-solid-svg-icons';
-import { facturesAPI, estMisEnAttente } from '@/services/api';
+import { facturesAPI, estMisEnAttente, estServeurInjoignable } from '@/services/api';
 import { sousUnites, psParUnite } from '@/services/unites';
 import { useParametres } from '@/context/ParametresContext';
 import { toast } from 'react-toastify';
@@ -13,7 +13,8 @@ import RepartitionPaiement, { calculerRepartition } from '@/components/common/Re
 import RechercheClient from '@/pages/factures/components/RechercheClient';
 import RechercheProduit from '@/pages/factures/components/RechercheProduit';
 import useClavierReduitPage from '@/hooks/useClavierReduitPage';
-import { enregistrerBrouillon, supprimerBrouillon } from '@/services/brouillons';
+import useClavierOuvert from '@/hooks/useClavierOuvert';
+import { useAutoBrouillon } from '@/services/brouillons';
 
 // Boutons « haut / bas de la facture » : visibles seulement à plus de SEUIL_DEFILEMENT px du bord
 const SEUIL_DEFILEMENT = 80;
@@ -34,6 +35,8 @@ const ModalFacture = ({ factureToEdit = null, brouillon = null, validerAuto = fa
   const { formatMontant } = useParametres();
   // Android : le clavier ne fait plus glisser « Client / Ajouter un produit » hors de l'écran
   useClavierReduitPage();
+  // Clavier affiché (téléphone) : pied de la fenêtre masqué, toute la hauteur pour la saisie
+  const clavierOuvert = useClavierOuvert();
 
   const [client, setClient]           = useState(null);
   const [lignes, setLignes]           = useState([]);
@@ -67,6 +70,10 @@ const ModalFacture = ({ factureToEdit = null, brouillon = null, validerAuto = fa
   const [envoi, setEnvoi]               = useState(false);
   const [confirmDoublon, setConfirmDoublon] = useState(null); // { message, payload }
   const [confirmRupture, setConfirmRupture] = useState(null); // { message, lignesInsuffisantes, payload }
+  // Fermeture d'une facture gardée automatiquement en brouillon : la garder ou la supprimer ?
+  const [confirmFermeture, setConfirmFermeture] = useState(false);
+  // Pré-remplissage (modification ou brouillon) terminé : l'enregistrement automatique peut démarrer
+  const [pret, setPret] = useState(!factureToEdit && !brouillon);
 
   // Pré-remplir si modification
   useEffect(() => {
@@ -96,6 +103,7 @@ const ModalFacture = ({ factureToEdit = null, brouillon = null, validerAuto = fa
     setRemise(factureToEdit.remise > 0 ? String(factureToEdit.remise) : '');
     setRemiseActive(factureToEdit.remise > 0);
     setRemiseMotif(factureToEdit.remiseMotif || '');
+    setPret(true);
   }, [factureToEdit]); // eslint-disable-line
 
   // Pré-remplir depuis un brouillon (client et produits retrouvés dans les listes à jour)
@@ -119,6 +127,7 @@ const ModalFacture = ({ factureToEdit = null, brouillon = null, validerAuto = fa
     setRemise(e.remise || '');
     setRemiseActive(!!e.remiseActive);
     setRemiseMotif(e.remiseMotif || '');
+    setPret(true);
   }, [brouillon]); // eslint-disable-line
 
   // Sous-total des produits — la remise ne touche jamais aux lignes/au stock, elle ne
@@ -128,6 +137,35 @@ const ModalFacture = ({ factureToEdit = null, brouillon = null, validerAuto = fa
   const montantTotal = Math.max(0, sousTotal - remiseNum);
   const avanceNum    = parseFloat(avance) || 0;
   const resteADoit   = Math.max(0, montantTotal - avanceNum);
+
+  // ── Brouillon (gardé sur cet appareil, jamais envoyé au serveur ni retiré du stock) ──
+  const etatBrouillon = {
+    client: client ? {
+      id: client.id, nom: client.nom, prenom: client.prenom, telephone: client.telephone,
+      profession: client.profession, photo: client.photo || null,
+    } : null,
+    lignes: lignes.map(({ _cle, _produit, uniteOptions, ...l }) => l),
+    avecDette, avance, avanceActive, moyenPaiement, paiementOM, paiementMTN,
+    remise, remiseActive, remiseMotif,
+  };
+  const construireBrouillon = () => ({
+    factureId: factureToEdit?.id || null,
+    numero: factureToEdit?.numero || null,
+    clientNom: client?.nom || '',
+    clientPrenom: client?.prenom || '',
+    montantTotal,
+    nbProduits: lignes.length,
+    etat: etatBrouillon,
+  });
+  // Enregistrement automatique à chaque changement (dès qu'il y a un client ou un produit)
+  const auto = useAutoBrouillon({
+    type: 'factures',
+    idInitial: brouillon?.id || null,
+    pret,
+    contenu: !!client || lignes.length > 0,
+    signature: JSON.stringify(etatBrouillon),
+    construire: construireBrouillon,
+  });
 
   // quantite/prixUnitaire sont toujours exprimés dans l'unité choisie (l.unite) — c'est ce
   // qui s'affiche et s'imprime sur la facture. quantitePs (toujours en pièces) est calculé en
@@ -247,18 +285,33 @@ const ModalFacture = ({ factureToEdit = null, brouillon = null, validerAuto = fa
   // Envoi effectif — séparé de soumettre() pour être réutilisable telle quelle quand on
   // confirme vouloir créer une facture malgré l'avertissement de doublon potentiel.
   const envoyerFacture = async (payload) => {
+    // sansFileAttente : serveur injoignable → gardée en brouillon (voir gererInjoignable)
     const r = factureToEdit
-      ? await facturesAPI.update(factureToEdit.id, payload)
-      : await facturesAPI.create(payload);
+      ? await facturesAPI.update(factureToEdit.id, payload, { sansFileAttente: true })
+      : await facturesAPI.create(payload, { sansFileAttente: true });
     // Envoyée (ou mise en file d'attente, qui la rejouera seule) : le brouillon n'a plus lieu
     // d'être, sinon la valider une seconde fois créerait un doublon
-    supprimerBrouillon('factures', brouillon?.id);
+    auto.terminer();
     if (estMisEnAttente(r)) return; // pas encore enregistré côté serveur
     const data = r.data;
     toast.success(factureToEdit
       ? 'Facture modifiée'
       : `Facture ${data.numero} créée${data.detteId ? ' · dette générée' : ''}`);
     onSucces(data);
+  };
+
+  // Pas de connexion / serveur injoignable : rien n'est arrivé au serveur, la facture est gardée
+  // en brouillon pour être validée au retour de la connexion. Renvoie true si c'était le cas.
+  const gererInjoignable = (err) => {
+    if (!estServeurInjoignable(err)) return false;
+    if (auto.sauver()) {
+      toast.warning('Serveur injoignable : la facture est gardée dans les brouillons. Validez-la depuis « Brouillons » quand la connexion revient.',
+        { autoClose: 8000 });
+      onFermer();
+    } else {
+      toast.error("Serveur injoignable, et brouillon non enregistré (stockage du navigateur plein)");
+    }
+    return true;
   };
 
   const soumettre = async () => {
@@ -285,6 +338,7 @@ const ModalFacture = ({ factureToEdit = null, brouillon = null, validerAuto = fa
     try {
       await envoyerFacture(payload);
     } catch (err) {
+      if (gererInjoignable(err)) return;
       // La création (pas la modification) vérifie côté serveur qu'une facture identique n'a
       // pas déjà été enregistrée dans les 30 dernières secondes — on redemande confirmation
       // au lieu de bloquer, au cas où une seconde vente identique serait vraiment voulue.
@@ -308,30 +362,21 @@ const ModalFacture = ({ factureToEdit = null, brouillon = null, validerAuto = fa
   // Brouillon : gardé sur cet appareil seulement, rien n'est envoyé au serveur ni retiré du stock
   const garderEnBrouillon = () => {
     if (!client && lignes.length === 0) { toast.error('Choisissez un client ou ajoutez un produit'); return; }
-    try {
-      enregistrerBrouillon('factures', {
-        id: brouillon?.id,
-        factureId: factureToEdit?.id || null,
-        numero: factureToEdit?.numero || null,
-        clientNom: client?.nom || '',
-        clientPrenom: client?.prenom || '',
-        montantTotal,
-        nbProduits: lignes.length,
-        etat: {
-          client: client ? {
-            id: client.id, nom: client.nom, prenom: client.prenom, telephone: client.telephone,
-            profession: client.profession, photo: client.photo || null,
-          } : null,
-          lignes: lignes.map(({ _cle, _produit, uniteOptions, ...l }) => l),
-          avecDette, avance, avanceActive, moyenPaiement, paiementOM, paiementMTN,
-          remise, remiseActive, remiseMotif,
-        },
-      });
-      toast.success('Facture gardée en brouillon sur cet appareil (non envoyée)');
-      onFermer();
-    } catch {
+    if (!auto.sauver()) {
       toast.error("Brouillon non enregistré : l'espace de stockage du navigateur est plein");
+      return;
     }
+    toast.success('Facture gardée en brouillon sur cet appareil (non envoyée)');
+    onFermer();
+  };
+
+  // Annuler / fermer : une facture gardée automatiquement pendant cette saisie n'est pas jetée
+  // sans le demander (« Garder » par défaut, y compris en touchant à côté de la fenêtre)
+  const fermer = () => {
+    if (envoi) return;
+    auto.vider();
+    if (auto.creeIci.current && auto.idRef.current) setConfirmFermeture(true);
+    else onFermer();
   };
 
   // « Valider » depuis la liste des brouillons : envoi automatique une fois le formulaire rempli
@@ -349,7 +394,7 @@ const ModalFacture = ({ factureToEdit = null, brouillon = null, validerAuto = fa
       await envoyerFacture({ ...confirmDoublon.payload, confirmerDoublon: true });
       setConfirmDoublon(null);
     } catch (err) {
-      toast.error(err.response?.data?.message || 'Erreur');
+      if (!gererInjoignable(err)) toast.error(err.response?.data?.message || 'Erreur');
     } finally {
       setEnvoi(false);
     }
@@ -380,7 +425,7 @@ const ModalFacture = ({ factureToEdit = null, brouillon = null, validerAuto = fa
       setLignes(prev => prev.filter(l => !exclues.has(l._cle)));
       setConfirmRupture(null);
     } catch (err) {
-      toast.error(err.response?.data?.message || 'Erreur');
+      if (!gererInjoignable(err)) toast.error(err.response?.data?.message || 'Erreur');
     } finally {
       setEnvoi(false);
     }
@@ -402,7 +447,7 @@ const ModalFacture = ({ factureToEdit = null, brouillon = null, validerAuto = fa
                 </span>
               )}
             </h5>
-            <button className="btn btn-light btn-sm rounded-circle ms-auto" onClick={onFermer}>
+            <button className="btn btn-light btn-sm rounded-circle ms-auto" onClick={fermer}>
               <FontAwesomeIcon icon={faTimes} />
             </button>
           </div>
@@ -686,8 +731,8 @@ const ModalFacture = ({ factureToEdit = null, brouillon = null, validerAuto = fa
             </div>
           </div>
 
-          <div className="modal-footer border-0 px-4 pb-4">
-            <button className="btn btn-light" onClick={onFermer} disabled={envoi}>Annuler</button>
+          <div className={`modal-footer border-0 px-4 pb-4 ${clavierOuvert ? 'd-none' : ''}`}>
+            <button className="btn btn-light" onClick={fermer} disabled={envoi}>Annuler</button>
             {/* Brouillon : gardé sur l'appareil, à valider plus tard (serveur injoignable, limite atteinte…) */}
             <button type="button" className="btn d-flex align-items-center gap-2"
               style={{ background: 'rgba(245,158,11,0.12)', color: '#b45309', border: '1.5px dashed #f59e0b', borderRadius: 10 }}
@@ -709,6 +754,16 @@ const ModalFacture = ({ factureToEdit = null, brouillon = null, validerAuto = fa
         </div>
       </div>
     </div>
+
+    {confirmFermeture && (
+      <ModalConfirmation
+        message="Cette facture n'a pas été envoyée. Elle a été gardée automatiquement dans les brouillons : la garder pour la valider plus tard ?"
+        onConfirmer={() => { auto.terminer(); setConfirmFermeture(false); onFermer(); }}
+        onAnnuler={() => { setConfirmFermeture(false); toast.info('Facture gardée dans les brouillons'); onFermer(); }}
+        labelAnnuler="Garder en brouillon"
+        labelConfirmer="Supprimer"
+      />
+    )}
 
     {confirmDoublon && (
       <ModalConfirmation

@@ -22,6 +22,7 @@ import BarreRechercheCollante, { STYLE_CARTE_SOUS_BARRE } from '@/components/com
 import ModalCommande from '@/pages/fournisseurs/modals/ModalCommande';
 import ModalDetailCommande, { STATUTS } from '@/pages/fournisseurs/modals/ModalDetailCommande';
 import { useBrouillons, supprimerBrouillon } from '@/services/brouillons';
+import ModalResumeBrouillonCommande from '@/pages/commandes/ModalResumeBrouillonCommande';
 
 const PAR_PAGE = 30;
 const enCours = (c) => c.statut === 'EN_ATTENTE' || c.statut === 'EN_COURS';
@@ -59,6 +60,8 @@ const Commandes = () => {
   const [fournisseurs, setFournisseurs] = useState([]);
   const [produits, setProduits]         = useState([]);
   const [chargement, setChargement]     = useState(true);
+  // Liste des commandes non reçue : null | 'serveur' (hors connexion, serveur injoignable…) | 'lectureSeule'
+  const [commandesIndisponibles, setCommandesIndisponibles] = useState(null);
   const [recherche, setRecherche]       = useState('');
   const [filtreFournisseur, setFiltreFournisseur] = useState('');
   const [filtreLieu, setFiltreLieu]     = useState(''); // '' | 'boutique' | 'magasin'
@@ -71,6 +74,7 @@ const Commandes = () => {
   // Brouillons (gardés sur l'appareil, jamais envoyés) : pastille « Brouillons » des statuts
   const brouillons = useBrouillons('commandes');
   const [confirmSupprBrouillon, setConfirmSupprBrouillon] = useState(null);
+  const [resumeBrouillon, setResumeBrouillon] = useState(null); // brouillon affiché en lecture seule
   const [modalDetailId, setModalDetailId] = useState(null);
   const [confirmSupprId, setConfirmSupprId] = useState(null);
   const [enSuppression, setEnSuppression] = useState(false);
@@ -80,13 +84,20 @@ const Commandes = () => {
 
   // Mêmes listes que la page Fournisseurs et la fiche fournisseur (cache mémoire : pas de
   // lecture Firestore en plus si elles sont déjà chargées)
+  // Chargées séparément : sans connexion, la liste des commandes (pas gardée sur l'appareil) manque,
+  // mais les fournisseurs viennent de la copie de l'appareil — on peut encore saisir une commande,
+  // gardée en brouillon jusqu'au retour de la connexion.
   const charger = async () => {
-    try {
-      const [{ data: cmd }, { data: cnt }] = await Promise.all([fournisseursAPI.getAll(), fournisseursContactsAPI.getAll()]);
-      setCommandes(cmd);
-      setFournisseurs(cnt);
-    } catch { toast.error('Erreur lors du chargement des commandes'); }
-    finally { setChargement(false); }
+    const [cmdRes, cntRes] = await Promise.allSettled([fournisseursAPI.getAll(), fournisseursContactsAPI.getAll()]);
+    if (cmdRes.status === 'fulfilled' && Array.isArray(cmdRes.value?.data)) {
+      setCommandes(cmdRes.value.data);
+      setCommandesIndisponibles(null);
+    } else {
+      setCommandesIndisponibles(cmdRes.reason?.lectureSeule ? 'lectureSeule' : 'serveur');
+    }
+    if (cntRes.status === 'fulfilled' && Array.isArray(cntRes.value?.data)) setFournisseurs(cntRes.value.data);
+    else toast.error('Fournisseurs non chargés (jamais ouverts avec connexion sur cet appareil)', { toastId: 'commandes-fournisseurs' });
+    setChargement(false);
     // Photos et lieux de stockage des produits liés (pas bloquant pour afficher la liste)
     Promise.allSettled([produitsAPI.getAll(), magasinAPI.getAll()]).then(([b, m]) => {
       // Sans ces listes, les commandes s'affichent sans photo : le signaler dans la console
@@ -316,6 +327,21 @@ const Commandes = () => {
         </button>
       </div>
 
+      {commandesIndisponibles && (
+        <div className="d-flex align-items-center gap-2 flex-wrap small px-3 py-2 mb-3 rounded-3"
+          style={{ background: 'rgba(245,158,11,0.12)', color: '#92400e', flexShrink: 0 }}>
+          <span className="flex-grow-1">
+            {commandesIndisponibles === 'lectureSeule' ? 'La liste des commandes n\'est pas disponible en lecture seule.' : (<>
+              <strong>Hors ligne ou serveur injoignable</strong> : la liste des commandes n'est pas disponible.
+              Vous pouvez quand même passer une commande : elle sera gardée dans les brouillons, à valider quand la connexion revient.
+            </>)}
+          </span>
+          <button type="button" className="btn btn-sm btn-light" onClick={() => { setChargement(true); charger(); }}>
+            Réessayer
+          </button>
+        </div>
+      )}
+
       {!isMobile && filtresJSX}
       {/* Téléphone : statuts au-dessus de la recherche, hors de la zone qui défile (toujours visibles) */}
       {isMobile && (commandes.length > 0 || brouillons.length > 0) && <div style={{ flexShrink: 0 }}>{pastillesJSX}{!vueBrouillons && resumeJSX}</div>}
@@ -341,8 +367,8 @@ const Commandes = () => {
               <div key={b.id} className="col-12 col-lg-6">
                 <div className="card border-0 shadow-sm h-100 d-flex flex-row overflow-hidden" role="button" tabIndex={0}
                   style={{ borderRadius: 14, cursor: 'pointer', border: '1.5px dashed #f59e0b' }}
-                  onClick={() => ouvrirBrouillon(b)}
-                  onKeyDown={(e) => { if (e.key === 'Enter') ouvrirBrouillon(b); }}>
+                  onClick={() => setResumeBrouillon(b)}
+                  onKeyDown={(e) => { if (e.key === 'Enter') setResumeBrouillon(b); }}>
                   <div className="flex-shrink-0 d-flex align-items-center justify-content-center"
                     style={{ width: isMobile ? 96 : 132, background: 'var(--bs-secondary-bg)' }}>
                     {b.imageUrl
@@ -363,18 +389,21 @@ const Commandes = () => {
                       {b.fournisseurNom || 'Fournisseur'} · {fmtDH(b.updatedAt)}
                     </div>
                     {b.quantite && <div className="small text-muted">{b.quantite} {b.unite}</div>}
-                    <div className="d-flex gap-1 mt-auto pt-1 justify-content-end" onClick={e => e.stopPropagation()} onKeyDown={e => e.stopPropagation()}>
-                      <button type="button" className="btn btn-sm btn-light" onClick={() => ouvrirBrouillon(b)}>
-                        <FontAwesomeIcon icon={faFilePen} className="me-1" />Modifier
-                      </button>
-                      <button type="button" className="btn btn-sm text-white" style={{ background: '#00d4aa' }}
-                        title="Enregistrer la commande sur le serveur" onClick={() => ouvrirBrouillon(b, true)}>
-                        <FontAwesomeIcon icon={faCheck} className="me-1" />Valider
-                      </button>
-                      <button type="button" className="btn btn-sm" aria-label="Supprimer le brouillon"
-                        style={{ background: 'rgba(239,68,68,0.12)', color: '#ef4444' }}
+                    <div className={"d-flex gap-2 mt-auto pt-1 flex-wrap"} onClick={e => e.stopPropagation()} onKeyDown={e => e.stopPropagation()}>
+                      <button type="button" className="btn btn-sm flex-fill d-flex align-items-center justify-content-center gap-1" title="Supprimer le brouillon"
+                        style={{ background: 'rgba(239,68,68,0.12)', color: '#ef4444', minWidth: 0 }}
                         onClick={() => setConfirmSupprBrouillon(b)}>
-                        <FontAwesomeIcon icon={faTrash} />
+                        <FontAwesomeIcon icon={faTrash} />Supprimer
+                      </button>
+                      <button type="button" className="btn btn-sm flex-fill d-flex align-items-center justify-content-center gap-1" title="Modifier le brouillon"
+                        style={{ background: 'rgba(59,130,246,0.12)', color: '#2563eb', minWidth: 0 }}
+                        onClick={() => ouvrirBrouillon(b)}>
+                        <FontAwesomeIcon icon={faFilePen} />Modifier
+                      </button>
+                      <button type="button" className="btn btn-sm flex-fill d-flex align-items-center justify-content-center gap-1 text-white"
+                        style={{ background: '#00d4aa', minWidth: 0 }} title="Enregistrer la commande sur le serveur"
+                        onClick={() => ouvrirBrouillon(b, true)}>
+                        <FontAwesomeIcon icon={faCheck} />Valider
                       </button>
                     </div>
                   </div>
@@ -387,7 +416,7 @@ const Commandes = () => {
             <FontAwesomeIcon icon={faBoxOpen} size="3x" className="mb-3 d-block mx-auto" style={{ color: '#cbd5e1' }} />
             {commandes.length === 0 ? (
               <>
-                <p>Aucune commande fournisseur pour le moment</p>
+                <p>{commandesIndisponibles ? 'Commandes non chargées' : 'Aucune commande fournisseur pour le moment'}</p>
                 <button type="button" className="btn text-white" style={{ background: '#00d4aa', borderRadius: 10 }}
                   onClick={() => setModalForm({ commande: null, fournisseur: null })}>
                   <FontAwesomeIcon icon={faPlus} className="me-2" />Passer une première commande
@@ -508,6 +537,15 @@ const Commandes = () => {
             setModalForm({ commande: modalDetail, fournisseur: f });
           }}
           onSupprimer={() => { setModalDetailId(null); setConfirmSupprId(modalDetail.id); }}
+        />
+      )}
+      {resumeBrouillon && (
+        <ModalResumeBrouillonCommande
+          brouillon={resumeBrouillon}
+          onFermer={() => setResumeBrouillon(null)}
+          onModifier={() => { ouvrirBrouillon(resumeBrouillon); setResumeBrouillon(null); }}
+          onValider={() => { ouvrirBrouillon(resumeBrouillon, true); setResumeBrouillon(null); }}
+          onSupprimer={() => { setConfirmSupprBrouillon(resumeBrouillon); setResumeBrouillon(null); }}
         />
       )}
       {confirmSupprBrouillon && (

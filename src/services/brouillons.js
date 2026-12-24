@@ -5,7 +5,7 @@
 // Une liste par type ('factures', 'commandes') et par compte connecté (un autre compte sur le même
 // téléphone ne voit pas ces brouillons). Préfixe différent de gestrack_cache_ : vider le cache des
 // listes ne supprime pas les brouillons.
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { auth } from '@/services/firebase';
 
 const EVENEMENT = 'gestrack:brouillons';
@@ -72,4 +72,72 @@ export const useBrouillons = (type) => {
     };
   }, [type]);
   return liste;
+};
+
+// Enregistrement automatique d'un formulaire en brouillon, quelques instants après chaque
+// changement (et tout de suite si l'onglet est fermé ou passe en arrière-plan) : une facture ou
+// une commande en cours n'est plus perdue (fenêtre fermée par erreur, téléphone qui redémarre…).
+// - pret : formulaire rempli (pré-remplissage terminé) ; l'état à ce moment sert de référence, rien
+//   n'est enregistré tant que l'utilisateur n'a rien changé (ouvrir une facture pour la regarder
+//   ne crée pas de brouillon).
+// - contenu : false tant qu'il n'y a rien qui vaille la peine d'être gardé.
+// - signature : texte qui change dès que la saisie change (ex. JSON de l'état).
+// - construire() : le brouillon à enregistrer (sans id).
+// Renvoie sauver() (enregistre tout de suite), terminer() (envoyé au serveur : le brouillon est
+// supprimé et plus rien n'est enregistré), idRef et creeIci (brouillon créé pendant cette saisie).
+export const useAutoBrouillon = ({ type, idInitial = null, pret, contenu, signature, construire, delai = 700 }) => {
+  const idRef = useRef(idInitial);
+  const base = useRef(null);
+  const termine = useRef(false);
+  const enAttente = useRef(false);
+  const creeIci = useRef(false);
+  const derniers = useRef({ construire, signature });
+  derniers.current = { construire, signature };
+
+  const sauver = useCallback(() => {
+    enAttente.current = false;
+    if (termine.current) return null;
+    try {
+      const b = enregistrerBrouillon(type, { ...derniers.current.construire(), id: idRef.current || undefined });
+      if (!idRef.current) creeIci.current = true;
+      idRef.current = b.id;
+      base.current = derniers.current.signature;
+      return b;
+    } catch {
+      return null; // stockage plein : la saisie continue, seul le brouillon manque
+    }
+  }, [type]);
+
+  useEffect(() => {
+    if (!pret || termine.current) return undefined;
+    if (base.current === null) { base.current = signature; return undefined; }
+    if (signature === base.current || !contenu) return undefined;
+    enAttente.current = true;
+    const t = setTimeout(sauver, delai);
+    return () => clearTimeout(t);
+  }, [pret, signature, contenu, sauver, delai]);
+
+  // Onglet fermé, rechargé ou mis en arrière-plan (téléphone) : enregistrer ce qui attendait
+  useEffect(() => {
+    const vider = () => { if (enAttente.current) sauver(); };
+    const surVisibilite = () => { if (document.visibilityState === 'hidden') vider(); };
+    window.addEventListener('pagehide', vider);
+    document.addEventListener('visibilitychange', surVisibilite);
+    return () => {
+      window.removeEventListener('pagehide', vider);
+      document.removeEventListener('visibilitychange', surVisibilite);
+      vider();
+    };
+  }, [sauver]);
+
+  const terminer = useCallback(() => {
+    termine.current = true;
+    enAttente.current = false;
+    supprimerBrouillon(type, idRef.current);
+  }, [type]);
+
+  // Enregistre ce qui attend encore (à la fermeture de la fenêtre)
+  const vider = useCallback(() => { if (enAttente.current) sauver(); }, [sauver]);
+
+  return { sauver, vider, terminer, idRef, creeIci };
 };

@@ -11,6 +11,7 @@ import ModalConfirmation from '@/components/common/ModalConfirmation';
 import ModalFacture from '@/pages/factures/modals/ModalFacture';
 import ModalDetailFacture from '@/pages/factures/modals/ModalDetailFacture';
 import ModalRemiseFacture from '@/pages/factures/modals/ModalRemiseFacture';
+import ModalResumeBrouillon from '@/pages/factures/modals/ModalResumeBrouillon';
 import { resteAPayer } from '@/utils/factures';
 import { libellePayee, dateCourteFacture } from '@/pages/factures/constants';
 import useIsMobile from '@/hooks/useIsMobile';
@@ -42,6 +43,9 @@ const Factures = () => {
   ))), [produits, depots, nomPrincipal]);
   const [factures, setFactures] = useState([]);
   const [chargement, setChargement] = useState(true);
+  // Liste des factures non reçue : null | 'serveur' (hors connexion, serveur injoignable, limite
+  // atteinte…) | 'lectureSeule' (essai ou abonnement terminé)
+  const [facturesIndisponibles, setFacturesIndisponibles] = useState(null);
   const [recherche, setRecherche] = useState('');
   const [montantMin, setMontantMin] = useState(0);
   const [montantMax, setMontantMax] = useState(null); // null = pas de plafond (suit le max des factures)
@@ -55,6 +59,7 @@ const Factures = () => {
   const [vue, setVue] = useState('factures'); // 'factures' | 'brouillons'
   const [modalBrouillon, setModalBrouillon] = useState(null);
   const [confirmSupprBrouillon, setConfirmSupprBrouillon] = useState(null);
+  const [resumeBrouillon, setResumeBrouillon] = useState(null); // brouillon affiché en lecture seule
   const [factureDetail, setFactureDetail] = useState(null);
   const [modalRemise, setModalRemise]     = useState(null);
   const [confirmSuppr, setConfirmSuppr]   = useState(null);
@@ -62,25 +67,34 @@ const Factures = () => {
   const [page, setPage] = useState(1);
   const scrollRef = useRef(null);
 
+  // Chaque liste est chargée séparément : sans connexion, la liste des factures (pas gardée sur
+  // l'appareil) manque, mais clients et produits viennent de la copie de l'appareil — on peut
+  // encore saisir une facture, gardée en brouillon jusqu'au retour de la connexion.
   const charger = async () => {
-    try {
-      const [cRes, bRes, mRes, fRes] = await Promise.all([
-        clientsAPI.getAll(),
-        produitsAPI.getAll(),
-        magasinAPI.getAll(),
-        facturesAPI.getAll(),
-      ]);
-      setClients(cRes.data);
-      setProduits([
-        ...bRes.data.map(p => ({ ...p, _source: 'boutique' })),
-        ...mRes.data.map(p => ({ ...p, _source: 'magasin' })),
-      ].sort((a, b) => a.nom?.localeCompare(b.nom, 'fr')));
-      setFactures(fRes.data);
-    } catch {
-      toast.error('Erreur lors du chargement');
-    } finally {
-      setChargement(false);
+    const [cRes, bRes, mRes, fRes] = await Promise.allSettled([
+      clientsAPI.getAll(),
+      produitsAPI.getAll(),
+      magasinAPI.getAll(),
+      facturesAPI.getAll(),
+    ]);
+    const donnees = (r) => (r.status === 'fulfilled' && Array.isArray(r.value?.data) ? r.value.data : null);
+    setClients(donnees(cRes) || []);
+    setProduits([
+      ...(donnees(bRes) || []).map(p => ({ ...p, _source: 'boutique' })),
+      ...(donnees(mRes) || []).map(p => ({ ...p, _source: 'magasin' })),
+    ].sort((a, b) => a.nom?.localeCompare(b.nom, 'fr')));
+    if (donnees(fRes)) { setFactures(donnees(fRes)); setFacturesIndisponibles(null); }
+    else setFacturesIndisponibles(fRes.reason?.lectureSeule ? 'lectureSeule' : 'serveur');
+    const manquants = [
+      !donnees(cRes) && 'clients',
+      !donnees(bRes) && 'produits de la boutique',
+      !donnees(mRes) && 'produits du magasin',
+    ].filter(Boolean);
+    if (manquants.length) {
+      toast.error(`Non chargés (jamais ouverts avec connexion sur cet appareil) : ${manquants.join(', ')}`,
+        { toastId: 'factures-chargement' });
     }
+    setChargement(false);
   };
 
   useEffect(() => { charger(); }, []);
@@ -190,7 +204,9 @@ const Factures = () => {
               <FontAwesomeIcon icon={faReceipt} className="me-2" style={{ color: '#00d4aa' }} />
               Factures
             </h4>
-            <p className="text-muted small mb-0">{factures.length} facture(s) au total</p>
+            <p className="text-muted small mb-0">
+              {facturesIndisponibles ? 'Liste des factures indisponible' : `${factures.length} facture(s) au total`}
+            </p>
           </div>
           <button className="ms-auto btn text-white d-flex align-items-center gap-2"
             style={{ background: '#00d4aa', borderRadius: 10 }}
@@ -198,6 +214,21 @@ const Factures = () => {
             <FontAwesomeIcon icon={faPlus} /> Nouvelle facture
           </button>
         </div>
+
+        {facturesIndisponibles && (
+          <div className="d-flex align-items-center gap-2 flex-wrap small px-3 py-2 mb-2 rounded-3"
+            style={{ background: 'rgba(245,158,11,0.12)', color: '#92400e' }}>
+            <span className="flex-grow-1">
+              {facturesIndisponibles === 'lectureSeule' ? 'La liste des factures n\'est pas disponible en lecture seule.' : (<>
+                <strong>Hors ligne ou serveur injoignable</strong> : la liste des factures n'est pas disponible.
+                Vous pouvez quand même créer une facture : elle sera gardée dans les brouillons, à valider quand la connexion revient.
+              </>)}
+            </span>
+            <button type="button" className="btn btn-sm btn-light" onClick={() => { setChargement(true); charger(); }}>
+              Réessayer
+            </button>
+          </div>
+        )}
 
         {/* Factures enregistrées / brouillons gardés sur l'appareil */}
         {brouillons.length > 0 && (
@@ -308,7 +339,7 @@ const Factures = () => {
                   <div key={b.id}
                     className="d-flex align-items-center gap-2 px-2 px-sm-4 py-2 flex-wrap"
                     style={{ borderBottom: i < brouillons.length - 1 ? '1px solid var(--bs-border-color)' : 'none', cursor: 'pointer' }}
-                    onClick={() => setModalBrouillon({ brouillon: b, valider: false })}>
+                    onClick={() => setResumeBrouillon(b)}>
                     <div className="d-flex align-items-center justify-content-center rounded-circle flex-shrink-0"
                       style={{ width: 34, height: 34, background: 'rgba(245,158,11,0.15)' }}>
                       <FontAwesomeIcon icon={faFilePen} style={{ color: '#d97706' }} />
@@ -323,26 +354,36 @@ const Factures = () => {
                       </div>
                     </div>
                     <div className="fw-bold text-nowrap" style={{ color: '#1d4ed8' }}>{formatMontant(b.montantTotal || 0)}</div>
-                    <div className="d-flex gap-1 flex-shrink-0" onClick={e => e.stopPropagation()}>
-                      <button type="button" className="btn btn-sm btn-light" title="Modifier le brouillon"
-                        onClick={() => setModalBrouillon({ brouillon: b, valider: false })}>
-                        <FontAwesomeIcon icon={faFilePen} /><span className="d-none d-md-inline ms-1">Modifier</span>
-                      </button>
-                      <button type="button" className="btn btn-sm text-white" style={{ background: '#00d4aa' }}
-                        title="Enregistrer la facture sur le serveur"
-                        onClick={() => setModalBrouillon({ brouillon: b, valider: true })}>
-                        <FontAwesomeIcon icon={faCheck} /><span className="d-none d-md-inline ms-1">Valider</span>
-                      </button>
-                      <button type="button" className="btn btn-sm" title="Supprimer le brouillon"
-                        style={{ background: 'rgba(239,68,68,0.12)', color: '#ef4444' }}
+                    <div className={`d-flex gap-2 ${isMobile ? 'w-100' : 'flex-shrink-0 ms-auto'}`} onClick={e => e.stopPropagation()}>
+                      <button type="button" className="btn btn-sm flex-fill d-flex align-items-center justify-content-center gap-1" title="Supprimer le brouillon"
+                        style={{ background: 'rgba(239,68,68,0.12)', color: '#ef4444', minWidth: 96 }}
                         onClick={() => setConfirmSupprBrouillon(b)}>
-                        <FontAwesomeIcon icon={faTrash} />
+                        <FontAwesomeIcon icon={faTrash} />Supprimer
+                      </button>
+                      <button type="button" className="btn btn-sm flex-fill d-flex align-items-center justify-content-center gap-1" title="Modifier le brouillon"
+                        style={{ background: 'rgba(59,130,246,0.12)', color: '#2563eb', minWidth: 96 }}
+                        onClick={() => setModalBrouillon({ brouillon: b, valider: false })}>
+                        <FontAwesomeIcon icon={faFilePen} />Modifier
+                      </button>
+                      <button type="button" className="btn btn-sm flex-fill d-flex align-items-center justify-content-center gap-1 text-white"
+                        style={{ background: '#00d4aa', minWidth: 96 }} title="Enregistrer la facture sur le serveur"
+                        onClick={() => setModalBrouillon({ brouillon: b, valider: true })}>
+                        <FontAwesomeIcon icon={faCheck} />Valider
                       </button>
                     </div>
                   </div>
                 );
               })}
             </div>
+          </div>
+        ) : factures.length === 0 && facturesIndisponibles === 'serveur' ? (
+          <div className="text-center py-5 text-muted">
+            <FontAwesomeIcon icon={faReceipt} size="3x" className="mb-3 d-block mx-auto" style={{ color: '#cbd5e1' }} />
+            <p>Factures non chargées (pas de connexion)</p>
+            <button className="btn text-white" style={{ background: '#00d4aa', borderRadius: 10 }}
+              onClick={() => setModalForm('new')}>
+              <FontAwesomeIcon icon={faPlus} className="me-2" /> Nouvelle facture (brouillon)
+            </button>
           </div>
         ) : factures.length === 0 ? (
           <div className="text-center py-5 text-muted">
@@ -468,6 +509,17 @@ const Factures = () => {
           produits={produitsAvecDepot}
           onFermer={() => setModalBrouillon(null)}
           onSucces={(data) => { apresSucces(data); setModalBrouillon(null); }}
+        />
+      )}
+
+      {resumeBrouillon && (
+        <ModalResumeBrouillon
+          brouillon={resumeBrouillon}
+          formatMontant={formatMontant}
+          onFermer={() => setResumeBrouillon(null)}
+          onModifier={() => { setModalBrouillon({ brouillon: resumeBrouillon, valider: false }); setResumeBrouillon(null); }}
+          onValider={() => { setModalBrouillon({ brouillon: resumeBrouillon, valider: true }); setResumeBrouillon(null); }}
+          onSupprimer={() => { setConfirmSupprBrouillon(resumeBrouillon); setResumeBrouillon(null); }}
         />
       )}
 

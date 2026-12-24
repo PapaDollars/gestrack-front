@@ -4,7 +4,7 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faTruck, faTimes, faSearch, faBoxOpen, faPlus, faArrowLeft, faSpinner, faCheck, faFilePen } from '@fortawesome/free-solid-svg-icons';
-import { fournisseursAPI, produitsAPI, magasinAPI, estMisEnAttente } from '@/services/api';
+import { fournisseursAPI, produitsAPI, magasinAPI, estMisEnAttente, estServeurInjoignable } from '@/services/api';
 import { useParametres } from '@/context/ParametresContext';
 import { toast } from 'react-toastify';
 import FormNouveauProduit from '@/components/produits/FormNouveauProduit';
@@ -14,7 +14,9 @@ import { useOutletContext } from 'react-router-dom';
 import { moduleExclu } from '@/utils/acces';
 import useDepots, { nomDepot } from '@/hooks/useDepots';
 import ChoixFournisseur from '@/pages/fournisseurs/modals/ChoixFournisseur';
-import { enregistrerBrouillon, supprimerBrouillon } from '@/services/brouillons';
+import { useAutoBrouillon } from '@/services/brouillons';
+import useClavierOuvert from '@/hooks/useClavierOuvert';
+import ModalConfirmation from '@/components/common/ModalConfirmation';
 
 const UNITES_STD = ['ps', 'dz', 'paq', 'crt', 'sac', 'ballo'];
 
@@ -29,6 +31,8 @@ const reconstituerPrixUnite = (valeurParPiece, unite, objetRatio) => {
 // brouillon : commande gardée sur l'appareil (voir services/brouillons), rouverte au formulaire ;
 // validerAuto : l'envoyer aussitôt (bouton « Valider » de la liste des brouillons), mêmes contrôles.
 const ModalCommande = ({ commande = null, brouillon = null, validerAuto = false, fournisseur: fournisseurInitial = null, fournisseurs = null, onFermer, onSucces }) => {
+  // Clavier affiché (téléphone) : pied de la fenêtre masqué, toute la hauteur pour la saisie
+  const clavierOuvert = useClavierOuvert();
   const [fournisseur, setFournisseur] = useState(fournisseurInitial);
   const avecEtapeFournisseur = !commande && !fournisseurInitial && Array.isArray(fournisseurs);
   // Plan sans magasin (ex. A.1) : seuls les produits de la boutique peuvent être commandés
@@ -45,6 +49,11 @@ const ModalCommande = ({ commande = null, brouillon = null, validerAuto = false,
   const depotEnvoye = !sansMagasin && depotsListe.length > 0 && type === 'nouveau'
     ? (depotCommande === 'principal' ? null : depotCommande) : undefined;
   const [produits, setProduits]     = useState([]);
+  const [produitsCharges, setProduitsCharges] = useState(false);
+  // Pré-remplissage terminé (brouillon rouvert, ou produit d'une commande modifiée retrouvé) :
+  // l'enregistrement automatique en brouillon peut démarrer
+  const [pret, setPret] = useState(!commande && !brouillon);
+  const [confirmFermeture, setConfirmFermeture] = useState(false);
   // Deux recherches séparées — boutique et magasin — pour ne pas mélanger les deux stocks
   const [rechercheBoutique, setRechercheBoutique] = useState('');
   const [rechercheMagasin, setRechercheMagasin]   = useState('');
@@ -113,7 +122,8 @@ const ModalCommande = ({ commande = null, brouillon = null, validerAuto = false,
         ...b.data.map(p => ({ ...p, source: 'boutique' })),
         ...m.data.map(p => ({ ...p, source: 'magasin'  })),
       ]))
-      .catch(() => {});
+      .catch(() => {})
+      .then(() => setProduitsCharges(true));
   }, []);
 
   // Modification d'une commande déjà liée à un produit — retrouver ce produit dans la liste
@@ -140,7 +150,16 @@ const ModalCommande = ({ commande = null, brouillon = null, validerAuto = false,
     if (e.depotCommande) setDepotCommande(e.depotCommande);
     if (e.imageUrl) setImagePreview(e.imageUrl);
     setEtape('formulaire');
+    setPret(true);
   }, [brouillon]); // eslint-disable-line
+
+  // Commande modifiée : la référence est prise une fois son produit retrouvé (même rendu)
+  useEffect(() => {
+    if (pret || !commande || brouillon || !produitsCharges) return;
+    const aRetrouver = commande.produitId
+      && produits.some(x => x.id === commande.produitId && x.source === commande.produitSource);
+    if (!aRetrouver || produitLie) setPret(true);
+  }, [produitsCharges, produits, produitLie]); // eslint-disable-line
 
   // « Valider » un brouillon : envoi du formulaire une fois rempli (et la liste des produits
   // chargée, pour un produit existant) — une erreur laisse la fenêtre ouverte pour corriger
@@ -159,42 +178,68 @@ const ModalCommande = ({ commande = null, brouillon = null, validerAuto = false,
     if (frais && frais !== produitLie) setProduitLie(frais);
   }, [produits]); // eslint-disable-line
 
-  // Brouillon : gardé sur cet appareil seulement, rien n'est envoyé au serveur. La photo choisie
-  // n'est pas gardée (trop lourde pour le stockage du navigateur) : à rajouter à la validation.
+  // ── Brouillon : gardé sur cet appareil seulement, rien n'est envoyé au serveur. La photo
+  // choisie n'est pas gardée (trop lourde pour le stockage du navigateur) : à rajouter à la validation.
+  const produitLieResume = produitLie ? {
+    id: produitLie.id, source: produitLie.source, nom: produitLie.nom, image: produitLie.image || null,
+    categorie: produitLie.categorie || '', unite: produitLie.unite, unitePrincipale: produitLie.unitePrincipale,
+    dzParBallo: produitLie.dzParBallo, psParBallo: produitLie.psParBallo,
+    psParCrt: produitLie.psParCrt, psParSac: produitLie.psParSac,
+  } : null;
+  const nomProduitSaisi = type === 'nouveau' ? formProduit.nom : (produitLie?.nom || commande?.produitNom || '');
+  const construireBrouillon = () => ({
+    commandeId: commande?.id || null,
+    produitNom: nomProduitSaisi,
+    fournisseurNom: fournisseur?.nom || '',
+    quantite: type === 'nouveau' ? null : form.quantiteCommandee,
+    unite: type === 'nouveau'
+      ? (formProduit.unitePrincipale === '__custom__' ? formProduit.uniteCustom : formProduit.unitePrincipale)
+      : (form.unite === '__custom__' ? form.uniteCustom : form.unite),
+    produitSource: produitLie?.source || commande?.produitSource || null,
+    imageUrl: produitLie?.image || commande?.imageUrl || null,
+    etat: {
+      fournisseur: fournisseur ? { id: fournisseur.id, nom: fournisseur.nom } : null,
+      type, form, formProduit, depotCommande,
+      // Seulement de quoi l'afficher : il est retrouvé dans la liste à jour à la réouverture
+      produitLie: produitLieResume,
+      imageUrl: typeof imagePreview === 'string' && imagePreview.startsWith('http') ? imagePreview : null,
+    },
+  });
+  // Enregistrement automatique à chaque changement, une fois au formulaire des détails avec
+  // quelque chose de saisi. prixUnitaire (recalculé tout seul) et le produit complet (rechargé)
+  // ne comptent pas comme des changements.
+  const { prixUnitaire: _prixCalcule, ...formSaisi } = form;
+  const auto = useAutoBrouillon({
+    type: 'commandes',
+    idInitial: brouillon?.id || null,
+    pret,
+    contenu: etape === 'formulaire' && !!fournisseur && !!(nomProduitSaisi || form.quantiteCommandee || form.prixAchatBrut
+      || formProduit.stockNiveau1 || formProduit.stockNiveau2 || formProduit.stockNiveau3),
+    signature: JSON.stringify({
+      f: fournisseur?.id || null, type, p: produitLie ? `${produitLie.id}__${produitLie.source}` : null,
+      formSaisi, formProduit, depotCommande,
+    }),
+    construire: construireBrouillon,
+  });
+
   const garderEnBrouillon = () => {
-    const nom = type === 'nouveau' ? formProduit.nom : (produitLie?.nom || commande?.produitNom || '');
-    try {
-      enregistrerBrouillon('commandes', {
-        id: brouillon?.id,
-        commandeId: commande?.id || null,
-        produitNom: nom,
-        fournisseurNom: fournisseur?.nom || '',
-        quantite: type === 'nouveau' ? null : form.quantiteCommandee,
-        unite: type === 'nouveau'
-          ? (formProduit.unitePrincipale === '__custom__' ? formProduit.uniteCustom : formProduit.unitePrincipale)
-          : (form.unite === '__custom__' ? form.uniteCustom : form.unite),
-        produitSource: produitLie?.source || commande?.produitSource || null,
-        imageUrl: produitLie?.image || commande?.imageUrl || null,
-        etat: {
-          fournisseur: fournisseur ? { id: fournisseur.id, nom: fournisseur.nom } : null,
-          type, form, formProduit, depotCommande,
-          // Seulement de quoi l'afficher : il est retrouvé dans la liste à jour à la réouverture
-          produitLie: produitLie ? {
-            id: produitLie.id, source: produitLie.source, nom: produitLie.nom, image: produitLie.image || null,
-            categorie: produitLie.categorie || '', unite: produitLie.unite, unitePrincipale: produitLie.unitePrincipale,
-            dzParBallo: produitLie.dzParBallo, psParBallo: produitLie.psParBallo,
-            psParCrt: produitLie.psParCrt, psParSac: produitLie.psParSac,
-          } : null,
-          imageUrl: typeof imagePreview === 'string' && imagePreview.startsWith('http') ? imagePreview : null,
-        },
-      });
-      toast.success(imageFile
-        ? 'Commande gardée en brouillon (sans la photo, à rajouter à la validation)'
-        : 'Commande gardée en brouillon sur cet appareil (non envoyée)');
-      onFermer();
-    } catch {
+    if (!auto.sauver()) {
       toast.error("Brouillon non enregistré : l'espace de stockage du navigateur est plein");
+      return;
     }
+    toast.success(imageFile
+      ? 'Commande gardée en brouillon (sans la photo, à rajouter à la validation)'
+      : 'Commande gardée en brouillon sur cet appareil (non envoyée)');
+    onFermer();
+  };
+
+  // Annuler / fermer : une commande gardée automatiquement pendant cette saisie n'est pas jetée
+  // sans le demander (« Garder » par défaut)
+  const fermer = () => {
+    if (envoi) return;
+    auto.vider();
+    if (auto.creeIci.current && auto.idRef.current) setConfirmFermeture(true);
+    else onFermer();
   };
 
   useEffect(() => {
@@ -376,16 +421,29 @@ const ModalCommande = ({ commande = null, brouillon = null, validerAuto = false,
           ...(depotEnvoye !== undefined && { depotId: depotEnvoye }),
         };
       }
+      // sansFileAttente : serveur injoignable → gardée en brouillon (voir le catch)
       const reponse = commande
-        ? await fournisseursAPI.update(commande.id, payload)
-        : await fournisseursAPI.create(payload);
+        ? await fournisseursAPI.update(commande.id, payload, { sansFileAttente: true })
+        : await fournisseursAPI.create(payload, { sansFileAttente: true });
       // Envoyée (ou mise en file d'attente, qui la rejouera seule) : le brouillon disparaît
-      supprimerBrouillon('commandes', brouillon?.id);
+      auto.terminer();
       if (estMisEnAttente(reponse)) return; // pas encore enregistré côté serveur
       toast.success(commande ? 'Commande modifiée' : 'Commande créée');
       onSucces();
     } catch (err) {
-      toast.error(err.response?.data?.message || 'Erreur');
+      // Pas de connexion / serveur injoignable : rien n'est arrivé au serveur, la commande est
+      // gardée en brouillon pour être validée au retour de la connexion
+      if (estServeurInjoignable(err)) {
+        if (auto.sauver()) {
+          toast.warning(`Serveur injoignable : la commande est gardée dans les brouillons${imageFile ? ' (sans la photo)' : ''}. Validez-la depuis « Brouillons » quand la connexion revient.`,
+            { autoClose: 8000 });
+          onFermer();
+        } else {
+          toast.error('Serveur injoignable, et brouillon non enregistré (stockage du navigateur plein)');
+        }
+      } else {
+        toast.error(err.response?.data?.message || 'Erreur');
+      }
     } finally { setEnvoi(false); }
   };
 
@@ -399,11 +457,12 @@ const ModalCommande = ({ commande = null, brouillon = null, validerAuto = false,
   const etapePrecedente = indexEtape > 0 ? ETAPES[indexEtape - 1].id : null;
 
   return (
+    <>
     <div className="modal d-block" style={{ background: 'rgba(0,0,0,0.5)', zIndex: 1055 }}>
       <div className="modal-dialog modal-lg modal-dialog-scrollable">
         <div className="modal-content border-0" style={{ borderRadius: 16, background: 'var(--bs-body-bg)' }}>
           <div className="modal-header border-0 px-4 pt-4 pb-2 flex-wrap">
-            <h5 className="fw-bold mb-0 flex-grow-1 min-w-0" style={{ color: 'var(--bs-body-color)' }}>
+            <h5 className="fw-bold mb-0 min-w-0" style={{ color: 'var(--bs-body-color)', flex: '1 1 0' }}>
               <FontAwesomeIcon icon={faTruck} className="me-2" style={{ color: '#00d4aa' }} />
               {commande ? 'Modifier la commande' : 'Nouvelle commande'}
               {brouillon && (
@@ -415,7 +474,7 @@ const ModalCommande = ({ commande = null, brouillon = null, validerAuto = false,
                 <span className="fw-normal text-muted"> — {fournisseur.nom}</span>
               )}
             </h5>
-            <button className="btn btn-light btn-sm rounded-circle ms-4 flex-shrink-0" onClick={onFermer} aria-label="Fermer">
+            <button className="btn btn-light btn-sm rounded-circle ms-2 flex-shrink-0 align-self-start" onClick={fermer} aria-label="Fermer">
               <FontAwesomeIcon icon={faTimes} />
             </button>
 
@@ -693,13 +752,13 @@ const ModalCommande = ({ commande = null, brouillon = null, validerAuto = false,
 
             </form>
           </div>
-          <div className="modal-footer border-0 px-4 pb-4">
+          <div className={`modal-footer border-0 px-4 pb-4 ${clavierOuvert ? 'd-none' : ''}`}>
             {!commande && etapePrecedente ? (
               <button type="button" className="btn btn-light d-flex align-items-center gap-2 me-auto" onClick={() => setEtape(etapePrecedente)} disabled={envoi}>
                 <FontAwesomeIcon icon={faArrowLeft} /> Retour
               </button>
             ) : (
-              <button type="button" className="btn btn-light" onClick={onFermer} disabled={envoi}>Annuler</button>
+              <button type="button" className="btn btn-light" onClick={fermer} disabled={envoi}>Annuler</button>
             )}
             {/* Brouillon : gardé sur l'appareil, à valider plus tard (serveur injoignable, limite atteinte…) */}
             {fournisseur && (
@@ -720,6 +779,17 @@ const ModalCommande = ({ commande = null, brouillon = null, validerAuto = false,
         </div>
       </div>
     </div>
+
+    {confirmFermeture && (
+      <ModalConfirmation
+        message="Cette commande n'a pas été envoyée. Elle a été gardée automatiquement dans les brouillons : la garder pour la valider plus tard ?"
+        onConfirmer={() => { auto.terminer(); setConfirmFermeture(false); onFermer(); }}
+        onAnnuler={() => { setConfirmFermeture(false); toast.info('Commande gardée dans les brouillons'); onFermer(); }}
+        labelAnnuler="Garder en brouillon"
+        labelConfirmer="Supprimer"
+      />
+    )}
+    </>
   );
 };
 
