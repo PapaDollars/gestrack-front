@@ -65,6 +65,7 @@ const ModalCommande = ({ commande = null, brouillon = null, validerAuto = false,
   const [envoi, setEnvoi]           = useState(false);
   // Conteneur des deux recherches (boutique + magasin) et de la liste de suggestions
   const refRecherche = useRef(null);
+  const refQuantite = useRef(null);
 
   const uniteInit = commande?.unite || 'ps';
   // L'unité du prix (brut/transport, et prix de vente pour un nouveau produit) est un choix
@@ -266,6 +267,8 @@ const ModalCommande = ({ commande = null, brouillon = null, validerAuto = false,
   const selectionnerProduit = (p) => {
     const u = p.unitePrincipale || p.unite || 'ps';
     setProduitLie(p);
+    // Produit choisi : on passe à la quantité
+    setTimeout(() => refQuantite.current?.focus(), 0);
     setForm(f => ({
       ...f,
       unite:      UNITES_STD.includes(u) ? u : '__custom__',
@@ -685,7 +688,10 @@ const ModalCommande = ({ commande = null, brouillon = null, validerAuto = false,
                 <div className="row g-2 mb-3">
                   <div className="col-7">
                     <label className="form-label small fw-semibold text-muted d-block text-truncate">Quantité commandée *</label>
-                    <input type="number" inputMode="numeric" min="1" className="form-control" required autoFocus
+                    {/* Curseur sur la quantité seulement quand le produit est déjà choisi ; sinon il reste
+                        dans la recherche du produit, juste au-dessus */}
+                    <input type="number" inputMode="numeric" min="1" className="form-control" required
+                      ref={refQuantite} autoFocus={!!produitLie}
                       value={form.quantiteCommandee}
                       onChange={e => setForm(f => ({ ...f, quantiteCommandee: e.target.value }))} />
                   </div>
@@ -752,25 +758,26 @@ const ModalCommande = ({ commande = null, brouillon = null, validerAuto = false,
 
             </form>
           </div>
-          <div className={`modal-footer border-0 px-4 pb-4 ${clavierOuvert ? 'd-none' : ''}`}>
+          {/* Une seule ligne, même sur Android (police plus large que sur iPhone : les boutons passaient sur 2 lignes) */}
+          <div className={`modal-footer border-0 px-3 px-sm-4 pb-4 flex-nowrap ${clavierOuvert ? 'd-none' : ''}`}>
             {!commande && etapePrecedente ? (
-              <button type="button" className="btn btn-light d-flex align-items-center gap-2 me-auto" onClick={() => setEtape(etapePrecedente)} disabled={envoi}>
+              <button type="button" className="btn btn-light d-flex align-items-center gap-2 me-auto text-nowrap" onClick={() => setEtape(etapePrecedente)} disabled={envoi}>
                 <FontAwesomeIcon icon={faArrowLeft} /> Retour
               </button>
             ) : (
-              <button type="button" className="btn btn-light" onClick={fermer} disabled={envoi}>Annuler</button>
+              <button type="button" className="btn btn-light text-nowrap" onClick={fermer} disabled={envoi}>Annuler</button>
             )}
             {/* Brouillon : gardé sur l'appareil, à valider plus tard (serveur injoignable, limite atteinte…) */}
             {fournisseur && (
-              <button type="button" className="btn d-flex align-items-center gap-2"
+              <button type="button" className="btn d-flex align-items-center gap-2 text-nowrap"
                 style={{ background: 'rgba(245,158,11,0.12)', color: '#b45309', border: '1.5px dashed #f59e0b', borderRadius: 10 }}
                 disabled={envoi} title="Garder sur cet appareil sans l'envoyer au serveur"
                 onClick={garderEnBrouillon}>
                 <FontAwesomeIcon icon={faFilePen} /> Brouillon
               </button>
             )}
-            <button type="submit" form="form-commande" className="btn text-white"
-              style={{ background: '#00d4aa', borderRadius: 10, minWidth: 140 }} disabled={envoi}>
+            <button type="submit" form="form-commande" className="btn text-white text-nowrap"
+              style={{ background: '#00d4aa', borderRadius: 10, minWidth: 'min(140px, 34vw)' }} disabled={envoi}>
               {envoi ? <FontAwesomeIcon icon={faSpinner} spin /> : (commande ? 'Enregistrer' : 'Créer la commande')}
             </button>
           </div>

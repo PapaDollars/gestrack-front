@@ -335,42 +335,65 @@ const Factures = () => {
             <div style={{ flex: '1 1 auto', minHeight: 0, overflowY: 'auto', overflowX: 'hidden' }}>
               {brouillons.map((b, i) => {
                 const nomClient = `${b.clientPrenom || ''} ${b.clientNom || ''}`.trim() || 'Client non choisi';
+                const titre = b.numero ? `${b.numero} (modification)` : 'Brouillon';
+                // Même présentation qu'une vraie facture (icône, numéro, client, nombre de produits
+                // et date, montant à droite), avec les actions du brouillon en dessous
+                const boutons = (
+                  <div className={`d-flex gap-2 ${isMobile ? 'mt-2' : 'flex-shrink-0'}`} onClick={e => e.stopPropagation()}>
+                    <button type="button" className="btn btn-sm flex-fill d-flex align-items-center justify-content-center gap-1" title="Supprimer le brouillon"
+                      style={{ background: 'rgba(239,68,68,0.12)', color: '#ef4444', minWidth: 0, ...(isMobile && { flex: '1 1 0' }) }}
+                      onClick={() => setConfirmSupprBrouillon(b)}>
+                      <FontAwesomeIcon icon={faTrash} />Supprimer
+                    </button>
+                    <button type="button" className="btn btn-sm flex-fill d-flex align-items-center justify-content-center gap-1" title="Modifier le brouillon"
+                      style={{ background: 'rgba(59,130,246,0.12)', color: '#2563eb', minWidth: 0, ...(isMobile && { flex: '1 1 0' }) }}
+                      onClick={() => setModalBrouillon({ brouillon: b, valider: false })}>
+                      <FontAwesomeIcon icon={faFilePen} />Modifier
+                    </button>
+                    <button type="button" className="btn btn-sm flex-fill d-flex align-items-center justify-content-center gap-1 text-white"
+                      style={{ background: '#00d4aa', minWidth: 0, ...(isMobile && { flex: '1 1 0' }) }} title="Enregistrer la facture sur le serveur"
+                      onClick={() => setModalBrouillon({ brouillon: b, valider: true })}>
+                      <FontAwesomeIcon icon={faCheck} />Valider
+                    </button>
+                  </div>
+                );
                 return (
                   <div key={b.id}
-                    className="d-flex align-items-center gap-2 px-2 px-sm-4 py-2 flex-wrap"
-                    style={{ borderBottom: i < brouillons.length - 1 ? '1px solid var(--bs-border-color)' : 'none', cursor: 'pointer' }}
+                    className={`px-2 px-sm-4 ${isMobile ? '' : 'py-2'}`}
+                    style={{
+                      borderBottom: i < brouillons.length - 1 ? '1px solid var(--bs-border-color)' : 'none',
+                      ...(isMobile && { paddingTop: 10, paddingBottom: 10 }),
+                      cursor: 'pointer',
+                    }}
                     onClick={() => setResumeBrouillon(b)}>
-                    <div className="d-flex align-items-center justify-content-center rounded-circle flex-shrink-0"
-                      style={{ width: 34, height: 34, background: 'rgba(245,158,11,0.15)' }}>
-                      <FontAwesomeIcon icon={faFilePen} style={{ color: '#d97706' }} />
-                    </div>
-                    <div className="flex-grow-1 min-w-0">
-                      <div className="fw-semibold text-truncate" style={{ color: 'var(--bs-body-color)' }}>
-                        {b.numero ? `${b.numero} (modification)` : 'Brouillon'}
-                        <span className="text-muted fw-normal ms-1">· {nomClient}</span>
+                    <div className="d-flex align-items-center gap-2">
+                      {/* Icône */}
+                      <div className="d-flex align-items-center justify-content-center rounded-circle flex-shrink-0"
+                        style={{ width: isMobile ? 28 : 34, height: isMobile ? 28 : 34, background: 'rgba(245,158,11,0.15)' }}>
+                        <FontAwesomeIcon icon={faFilePen} style={{ color: '#d97706', fontSize: isMobile ? 'var(--txt-base)' : 'var(--txt-lg)' }} />
                       </div>
-                      <div className="text-muted" style={{ fontSize: 'var(--txt-sm)' }}>
-                        {b.nbProduits || 0} produit(s) · {fmtDH(b.updatedAt)}
+
+                      {/* Infos principales */}
+                      <div className="flex-grow-1 min-w-0">
+                        <div className="fw-semibold" style={{ color: 'var(--bs-body-color)', ...(isMobile && { fontSize: 'var(--txt-base)', lineHeight: 1.3 }) }}>
+                          {titre}
+                          <span className="text-muted fw-normal ms-1 d-none d-sm-inline">· {nomClient}</span>
+                        </div>
+                        <div className="text-muted d-sm-none text-truncate" style={{ fontSize: 'var(--txt-sm)', lineHeight: 1.3 }}>{nomClient}</div>
+                        <div className="text-muted" style={{ fontSize: isMobile ? 'var(--txt-xs)' : 'var(--txt-sm)' }}>
+                          {b.nbProduits || 0} produit(s) · {isMobile ? dateCourteFacture(b.updatedAt) : fmtDH(b.updatedAt)}
+                        </div>
+                      </div>
+
+                      {!isMobile && boutons}
+
+                      {/* Montant + état */}
+                      <div className="text-end flex-shrink-0">
+                        <div className="fw-bold" style={{ color: '#1d4ed8', ...(isMobile && { fontSize: 'var(--txt-md)' }) }}>{formatMontant(b.montantTotal || 0)}</div>
+                        <div style={{ fontSize: isMobile ? 'var(--txt-xs)' : 'var(--txt-sm)', color: '#d97706' }}>Non envoyée</div>
                       </div>
                     </div>
-                    <div className="fw-bold text-nowrap" style={{ color: '#1d4ed8' }}>{formatMontant(b.montantTotal || 0)}</div>
-                    <div className={`d-flex gap-2 ${isMobile ? 'w-100' : 'flex-shrink-0 ms-auto'}`} onClick={e => e.stopPropagation()}>
-                      <button type="button" className="btn btn-sm flex-fill d-flex align-items-center justify-content-center gap-1" title="Supprimer le brouillon"
-                        style={{ background: 'rgba(239,68,68,0.12)', color: '#ef4444', minWidth: 96 }}
-                        onClick={() => setConfirmSupprBrouillon(b)}>
-                        <FontAwesomeIcon icon={faTrash} />Supprimer
-                      </button>
-                      <button type="button" className="btn btn-sm flex-fill d-flex align-items-center justify-content-center gap-1" title="Modifier le brouillon"
-                        style={{ background: 'rgba(59,130,246,0.12)', color: '#2563eb', minWidth: 96 }}
-                        onClick={() => setModalBrouillon({ brouillon: b, valider: false })}>
-                        <FontAwesomeIcon icon={faFilePen} />Modifier
-                      </button>
-                      <button type="button" className="btn btn-sm flex-fill d-flex align-items-center justify-content-center gap-1 text-white"
-                        style={{ background: '#00d4aa', minWidth: 96 }} title="Enregistrer la facture sur le serveur"
-                        onClick={() => setModalBrouillon({ brouillon: b, valider: true })}>
-                        <FontAwesomeIcon icon={faCheck} />Valider
-                      </button>
-                    </div>
+                    {isMobile && boutons}
                   </div>
                 );
               })}

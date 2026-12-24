@@ -731,18 +731,19 @@ const ModalFacture = ({ factureToEdit = null, brouillon = null, validerAuto = fa
             </div>
           </div>
 
-          <div className={`modal-footer border-0 px-4 pb-4 ${clavierOuvert ? 'd-none' : ''}`}>
-            <button className="btn btn-light" onClick={fermer} disabled={envoi}>Annuler</button>
+          {/* Une seule ligne, même sur Android (police plus large que sur iPhone : les boutons passaient sur 2 lignes) */}
+          <div className={`modal-footer border-0 px-3 px-sm-4 pb-4 flex-nowrap ${clavierOuvert ? 'd-none' : ''}`}>
+            <button className="btn btn-light text-nowrap" onClick={fermer} disabled={envoi}>Annuler</button>
             {/* Brouillon : gardé sur l'appareil, à valider plus tard (serveur injoignable, limite atteinte…) */}
-            <button type="button" className="btn d-flex align-items-center gap-2"
+            <button type="button" className="btn d-flex align-items-center gap-2 text-nowrap"
               style={{ background: 'rgba(245,158,11,0.12)', color: '#b45309', border: '1.5px dashed #f59e0b', borderRadius: 10 }}
               disabled={envoi || (!client && lignes.length === 0)}
               title="Garder sur cet appareil sans l'envoyer au serveur"
               onClick={garderEnBrouillon}>
               <FontAwesomeIcon icon={faFilePen} /> Brouillon
             </button>
-            <button className="btn text-white d-flex align-items-center gap-2"
-              style={{ background: '#00d4aa', borderRadius: 10, minWidth: 160 }}
+            <button className="btn text-white d-flex align-items-center justify-content-center gap-2 text-nowrap"
+              style={{ background: '#00d4aa', borderRadius: 10, minWidth: 'min(160px, 38vw)' }}
               disabled={envoi || lignes.length === 0}
               onClick={soumettre}>
               {envoi

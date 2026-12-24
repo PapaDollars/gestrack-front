@@ -235,6 +235,23 @@ const Commandes = () => {
     </div>
   );
 
+  // Pastille « Brouillons », placée juste après « En cours »
+  const pastilleBrouillons = () => {
+    const actif = vueBrouillons;
+    return (
+      <button type="button" role="tab" aria-selected={actif}
+        className="btn btn-sm rounded-pill d-flex align-items-center gap-2 fw-semibold flex-shrink-0 text-nowrap"
+        style={{
+          border: `1px solid ${actif ? '#d97706' : 'rgba(245,158,11,0.6)'}`,
+          background: actif ? '#d97706' : 'rgba(245,158,11,0.08)', color: actif ? '#fff' : '#b45309',
+        }}
+        onClick={() => choisirStatut('brouillons')}>
+        <FontAwesomeIcon icon={faFilePen} /> Brouillons
+        <span className="badge rounded-pill" style={{ background: actif ? 'rgba(255,255,255,0.25)' : 'rgba(245,158,11,0.2)', color: 'inherit' }}>{brouillons.length}</span>
+      </button>
+    );
+  };
+
   const pastillesJSX = (
     <div className={`d-flex gap-2 ${isMobile ? 'flex-nowrap pb-2' : 'flex-wrap mb-3'}`} role="tablist" aria-label="Statut des commandes" ref={pastillesRef}
       style={isMobile ? ligneDefilante : undefined}>
@@ -242,7 +259,8 @@ const Commandes = () => {
         const actif = statut === f.val;
         const n = commandes.filter(f.test).length;
         return (
-          <button key={f.val} type="button" role="tab" aria-selected={actif}
+          <React.Fragment key={f.val}>
+          <button type="button" role="tab" aria-selected={actif}
             className="btn btn-sm rounded-pill d-flex align-items-center gap-2 fw-semibold flex-shrink-0 text-nowrap"
             style={{
               border: `1px solid ${actif ? '#00a881' : 'var(--bs-border-color)'}`,
@@ -252,23 +270,10 @@ const Commandes = () => {
             {f.label}
             <span className="badge rounded-pill" style={{ background: actif ? 'rgba(255,255,255,0.25)' : 'var(--bs-secondary-bg)', color: 'inherit' }}>{n}</span>
           </button>
+          {f.val === 'en-cours' && brouillons.length > 0 && pastilleBrouillons()}
+          </React.Fragment>
         );
       })}
-      {brouillons.length > 0 && (() => {
-        const actif = vueBrouillons;
-        return (
-          <button type="button" role="tab" aria-selected={actif}
-            className="btn btn-sm rounded-pill d-flex align-items-center gap-2 fw-semibold flex-shrink-0 text-nowrap"
-            style={{
-              border: `1px solid ${actif ? '#d97706' : 'rgba(245,158,11,0.6)'}`,
-              background: actif ? '#d97706' : 'rgba(245,158,11,0.08)', color: actif ? '#fff' : '#b45309',
-            }}
-            onClick={() => choisirStatut('brouillons')}>
-            <FontAwesomeIcon icon={faFilePen} /> Brouillons
-            <span className="badge rounded-pill" style={{ background: actif ? 'rgba(255,255,255,0.25)' : 'rgba(245,158,11,0.2)', color: 'inherit' }}>{brouillons.length}</span>
-          </button>
-        );
-      })()}
     </div>
   );
 
@@ -389,19 +394,21 @@ const Commandes = () => {
                       {b.fournisseurNom || 'Fournisseur'} · {fmtDH(b.updatedAt)}
                     </div>
                     {b.quantite && <div className="small text-muted">{b.quantite} {b.unite}</div>}
-                    <div className={"d-flex gap-2 mt-auto pt-1 flex-wrap"} onClick={e => e.stopPropagation()} onKeyDown={e => e.stopPropagation()}>
-                      <button type="button" className="btn btn-sm flex-fill d-flex align-items-center justify-content-center gap-1" title="Supprimer le brouillon"
-                        style={{ background: 'rgba(239,68,68,0.12)', color: '#ef4444', minWidth: 0 }}
+                    {/* Une seule ligne : « Supprimer » en icône seule pour que les trois tiennent */}
+                    <div className="d-flex gap-2 mt-auto pt-1 flex-nowrap" onClick={e => e.stopPropagation()} onKeyDown={e => e.stopPropagation()}>
+                      <button type="button" className="btn btn-sm flex-shrink-0 d-flex align-items-center justify-content-center"
+                        title="Supprimer le brouillon" aria-label="Supprimer le brouillon"
+                        style={{ background: 'rgba(239,68,68,0.12)', color: '#ef4444', width: 36 }}
                         onClick={() => setConfirmSupprBrouillon(b)}>
-                        <FontAwesomeIcon icon={faTrash} />Supprimer
+                        <FontAwesomeIcon icon={faTrash} />
                       </button>
                       <button type="button" className="btn btn-sm flex-fill d-flex align-items-center justify-content-center gap-1" title="Modifier le brouillon"
-                        style={{ background: 'rgba(59,130,246,0.12)', color: '#2563eb', minWidth: 0 }}
+                        style={{ background: 'rgba(59,130,246,0.12)', color: '#2563eb', minWidth: 0, flex: '1 1 0' }}
                         onClick={() => ouvrirBrouillon(b)}>
                         <FontAwesomeIcon icon={faFilePen} />Modifier
                       </button>
                       <button type="button" className="btn btn-sm flex-fill d-flex align-items-center justify-content-center gap-1 text-white"
-                        style={{ background: '#00d4aa', minWidth: 0 }} title="Enregistrer la commande sur le serveur"
+                        style={{ background: '#00d4aa', minWidth: 0, flex: '1 1 0' }} title="Enregistrer la commande sur le serveur"
                         onClick={() => ouvrirBrouillon(b, true)}>
                         <FontAwesomeIcon icon={faCheck} />Valider
                       </button>
